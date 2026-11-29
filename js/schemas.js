@@ -4,7 +4,7 @@
 // Plain JSON (not the SDK's Schema helper) so this file is importable by Node tests.
 
 export const TONES = Object.freeze(['calm', 'friendly', 'anxious', 'frustrated', 'passive_aggressive', 'sarcastic', 'angry', 'hostile']);
-export const STYLES = Object.freeze(['direct', 'warm', 'brief']);
+export const STYLES = Object.freeze(['firm', 'warm', 'brief']);
 export const AUDIENCES = Object.freeze({
   boss: 'their manager',
   coworker: 'a coworker',
@@ -29,9 +29,28 @@ export const CHECK_SCHEMA = Object.freeze({
         required: ['phrase', 'why']
       }
     },
-    tip: { type: 'string', description: 'one short calming suggestion' }
+    reads_as: { type: 'string', description: "what the reader will hear, in the reader's words, max 12 words" },
+    tip: { type: 'string', description: 'one short calming suggestion' },
+    answered: { type: 'array', items: { type: 'integer' }, description: 'numbers of the asks this reply addresses' }
   },
-  required: ['heat', 'tone', 'flags', 'tip']
+  required: ['heat', 'tone', 'flags', 'reads_as', 'tip', 'answered']
+});
+
+// Their message, read on-device only.
+export const ASKS_SCHEMA = Object.freeze({
+  type: 'object',
+  properties: {
+    asks: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { ask: { type: 'string', description: 'one thing they ask for, max 8 words' } },
+        required: ['ask']
+      }
+    },
+    heat: { type: 'integer', description: "how heated the sender's message is, 0-100" }
+  },
+  required: ['asks', 'heat']
 });
 
 export const REWRITE_SCHEMA = Object.freeze({

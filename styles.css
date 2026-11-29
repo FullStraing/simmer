@@ -89,6 +89,10 @@ textarea:focus, select:focus { outline: 2px solid #c9d8fb; border-color: var(--d
 #draft { font-size: 1.05rem; min-height: 200px; }
 .context { margin-bottom: 12px; font-size: 0.88rem; }
 .context summary { cursor: pointer; margin-bottom: 8px; }
+.asks { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line, #e8e2d9); border-radius: 10px; display: grid; gap: 6px; }
+.asks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.asks .ask { font-weight: 600; }
+.asks .ask.done { opacity: .6; }
 .compose-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 14px; font-size: 0.82rem; }
 .samples { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .chip { font: inherit; font-size: 0.8rem; border: 1px solid var(--line); background: #fffdfa; border-radius: 999px; padding: 5px 10px; cursor: pointer; }

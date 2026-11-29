@@ -6,19 +6,20 @@
 //   checkPrivate   ONLY_ON_DEVICE    → Gemini Nano or error (private mode never touches the cloud)
 //   rewriteHybrid  PREFER_IN_CLOUD   → cloud Gemini Flash; SDK falls back to Nano on network errors
 //   rewritePrivate ONLY_ON_DEVICE    → Gemini Nano only
+//   asksDevice     ONLY_ON_DEVICE    → reads THEIR message (third-party text): Gemini Nano only, never the cloud
 // Every response carries `inferenceSource`, which the UI shows as the path badge.
 
 import { initializeApp } from '../vendor/firebase-app.js';
 import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider, getToken } from '../vendor/firebase-app-check.js';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from '../vendor/firebase-ai.js';
 import { getRemoteConfig, fetchAndActivate, getAll } from '../vendor/firebase-remote-config.js';
-import { CHECK_SCHEMA, REWRITE_SCHEMA } from './schemas.js';
-import { buildCheckPrompt, buildRewritePrompt, byteLength } from './prompts.js';
+import { CHECK_SCHEMA, REWRITE_SCHEMA, ASKS_SCHEMA } from './schemas.js';
+import { buildCheckPrompt, buildRewritePrompt, buildAsksPrompt, byteLength } from './prompts.js';
 import { normalizeSource } from './router.js';
 import { ON_DEVICE_IO } from './env.js';
 import { RC_DEFAULTS, toRemoteSettings } from './remote-settings.js';
 
-const TIMEOUT_MS = Object.freeze({ check: 20000, rewrite: 45000, remoteConfig: 3500 });
+const TIMEOUT_MS = Object.freeze({ check: 20000, rewrite: 45000, asks: 20000, remoteConfig: 3500 });
 const RC_MIN_FETCH_INTERVAL_MS = 10 * 60 * 1000;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -60,6 +61,7 @@ function buildModels(ai, cfg) {
     }
   };
   const rewriteDevice = { createOptions: ON_DEVICE_IO, promptOptions: { responseConstraint: REWRITE_SCHEMA } };
+  const asksDevice = { createOptions: ON_DEVICE_IO, promptOptions: { responseConstraint: ASKS_SCHEMA } };
   const rewriteCloud = {
     model: cfg.rewriteModel,
     generationConfig: {
@@ -72,7 +74,9 @@ function buildModels(ai, cfg) {
     checkPrivate: getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: checkDevice, inCloudParams: checkCloud }),
     checkCloudOnly: getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams: checkCloud }),
     rewriteHybrid: getGenerativeModel(ai, { mode: InferenceMode.PREFER_IN_CLOUD, onDeviceParams: rewriteDevice, inCloudParams: rewriteCloud }),
-    rewritePrivate: getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: rewriteDevice, inCloudParams: rewriteCloud })
+    rewritePrivate: getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: rewriteDevice, inCloudParams: rewriteCloud }),
+    // No inCloudParams on purpose: their message has no cloud path at all.
+    asksDevice: getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: asksDevice })
   });
 }
 
@@ -162,15 +166,28 @@ export async function createAiClient(firebaseConfig, simmerConfig) {
       }
     },
 
-    /** forceCloud is only used by the `?nano=off` demo switch (see env.js). */
-    check(draft, audience, { privateMode, forceCloud = false }) {
+    /**
+     * forceCloud is only used by the `?nano=off` demo switch (see env.js).
+     * asks: validated asks from their message (never their raw text).
+     */
+    check(draft, audience, { privateMode, forceCloud = false, asks = [] }) {
       const model = privateMode ? models.checkPrivate : forceCloud ? models.checkCloudOnly : models.checkHybrid;
-      return run(model, buildCheckPrompt(draft, audience), TIMEOUT_MS.check, cfg.checkModel);
+      return run(model, buildCheckPrompt(draft, audience, asks), TIMEOUT_MS.check, cfg.checkModel);
     },
 
-    rewrite(draft, audience, context, { privateMode }) {
+    rewrite(draft, audience, asks, { privateMode }) {
       const model = privateMode ? models.rewritePrivate : models.rewriteHybrid;
-      return run(model, buildRewritePrompt(draft, audience, context), TIMEOUT_MS.rewrite, cfg.rewriteModel);
+      return run(model, buildRewritePrompt(draft, audience, asks), TIMEOUT_MS.rewrite, cfg.rewriteModel);
+    },
+
+    /**
+     * Reads THEIR message on this device only. Rejects instead of ever touching the cloud.
+     * Callers must check Nano availability first (no silent download from here).
+     */
+    async extractAsks(theirText) {
+      const result = await run(models.asksDevice, buildAsksPrompt(theirText), TIMEOUT_MS.asks, '');
+      if (result.source !== 'device') throw new Error('Their message must be read on-device only.');
+      return Object.freeze({ ...result, theirBytes: byteLength(theirText) });
     }
   });
 }

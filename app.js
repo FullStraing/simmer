@@ -6,13 +6,15 @@
 // AI results are stored with the exact text they were computed for and never applied to other text.
 
 import { scoreLexicon } from './js/lexicon.js';
-import { planCheck, planRewrite } from './js/router.js';
+import { planCheck, planRewrite, nanoReady } from './js/router.js';
 import { parseCheckResult, parseRewriteResult, resolveHeat, HOT_THRESHOLD } from './js/validate.js';
 import { friendlyError } from './js/format.js';
 import { detectNano, isConfigured, loadConfig, SIMULATE_NO_NANO } from './js/env.js';
 import { SAMPLES, typeInto } from './js/samples.js';
 import { safeStorage } from './js/storage.js';
 import * as ui from './js/ui.js';
+import { resolveCoverage } from './js/thread.js';
+import { createThreadReader, NO_THREAD } from './js/thread-reader.js';
 
 const { els } = ui;
 const GUARD_SECONDS = 10;
@@ -29,6 +31,7 @@ let state = Object.freeze({
   lastAi: null, // { text, result } — result applies ONLY to that exact text
   downloadProgress: 0,
   rewriting: false,
+  thread: NO_THREAD, // what Nano read in their message (asks + heat); their text itself is never kept in state
   stats: Object.freeze({ device: 0, cloud: 0, local: 0, bytes: 0 })
 });
 const setState = (patch) => { state = Object.freeze({ ...state, ...patch }); };
@@ -44,6 +47,7 @@ let cancelTyping = null;
 // ---------- Rendering ----------
 
 const draftText = () => els.draft.value;
+const asksNow = () => (state.thread.status === 'done' ? state.thread.asks : []);
 const currentHeat = () => resolveHeat(state.lastAi, scoreLexicon(draftText()), draftText());
 
 function renderChrome() {
@@ -56,7 +60,19 @@ function renderChrome() {
   els.sendBtn.disabled = !text.trim();
   els.rewritePlan.textContent = state.configured ? rw.reason : 'Rewrite needs Firebase AI Logic (see README).';
   els.charCount.textContent = `${text.length} / 3000`;
+  ui.renderAsks(state.thread, resolveCoverage(asksNow(), state.lastAi, text));
 }
+
+const threadReader = createThreadReader({
+  getAi: () => ai,
+  canReadOnDevice: () => !SIMULATE_NO_NANO && nanoReady(state.nanoStatus),
+  onChange: (thread) => {
+    const asksChanged = thread.status === 'done' || thread.status === 'none';
+    setState(asksChanged ? { thread, lastAi: null } : { thread });
+    if (asksChanged) scheduleCheck(); else renderChrome();
+  },
+  log: (row) => ui.addLogRow(row)
+});
 
 const planInput = (length) => ({ ...state, online: navigator.onLine, now: Date.now(), length });
 const rewritePlan = () => planRewrite(planInput(0));
@@ -113,10 +129,12 @@ async function runCheck(text, plan, seq) {
   inFlight = true;
   if (plan.route === 'cloud') setState({ lastCloudAt: Date.now() });
   try {
-    const result = await ai.check(text, els.audience.value, { privateMode: state.privateMode, forceCloud: SIMULATE_NO_NANO });
+    // With asks (derived from THEIR message) the automatic check stays on-device: they reach the cloud only on a click.
+    const asks = asksNow();
+    const result = await ai.check(text, els.audience.value, { privateMode: state.privateMode || asks.length > 0, forceCloud: SIMULATE_NO_NANO && asks.length === 0, asks });
     if (result.source === 'cloud') setState({ lastCloudAt: Date.now() }); // throttle SDK fallbacks too
     bump(result.source, result.bytesToCloud);
-    const parsed = parseCheckResult(result.text, text);
+    const parsed = parseCheckResult(result.text, text, asks.length);
     const current = seq === checkSeq && text === draftText();
     const reason = parsed ? sourceReason(plan, result.source) : 'Model reply was not valid JSON → kept local rules for this pause.';
     ui.addLogRow({ task: current ? 'tone check' : 'tone check (superseded)', ...result, reason });
@@ -145,7 +163,8 @@ async function onRewrite() {
   setState({ rewriting: true });
   ui.setBusy(els.rewriteBtn, true);
   try {
-    const result = await ai.rewrite(text, els.audience.value, els.context.value, { privateMode: state.privateMode });
+    // Only the asks Nano found go to the rewrite, never their message itself.
+    const result = await ai.rewrite(text, els.audience.value, asksNow(), { privateMode: state.privateMode });
     bump(result.source, result.bytesToCloud);
     const reason = result.source === plan.route ? plan.reason
       : 'Cloud was unreachable, so the SDK fell back to Gemini Nano on this device.';
@@ -229,6 +248,7 @@ async function refreshNano() {
   if (nanoStatus === 'available' && (previous === 'downloading' || previous === 'downloadable')) {
     ui.toast('Gemini Nano is ready. Checks now run on this device.');
     scheduleCheck();
+    if (els.context.value.trim()) threadReader.retry(els.context.value);
   }
   renderChrome();
   nanoPolls += 1;
@@ -257,6 +277,7 @@ async function enableNano() {
 
 function bindEvents() {
   els.draft.addEventListener('input', scheduleCheck);
+  els.context.addEventListener('input', () => threadReader.schedule(els.context.value));
   els.draft.addEventListener('keydown', () => cancelTyping?.());
   els.audience.addEventListener('change', () => { setState({ lastAi: null }); scheduleCheck(); });
   els.rewriteBtn.addEventListener('click', onRewrite);
@@ -311,6 +332,7 @@ async function boot() {
   // Chrome may already be downloading Nano (e.g. started before a restart): watch for it to finish.
   if (state.nanoStatus === 'downloading' || state.nanoStatus === 'downloadable') startPolling();
   if (draftText().trim()) scheduleCheck(); // text typed before boot finished
+  if (els.context.value.trim()) threadReader.retry(els.context.value);
   renderChrome();
 }
 

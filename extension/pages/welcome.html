@@ -21,6 +21,7 @@
     .sites span { font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); }
     ul.privacy { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
     .sent { font-weight: 700; color: var(--cool); }
+    .their { margin: 0; padding: 12px 14px; border-left: 3px solid var(--line); background: var(--soft); border-radius: 8px; white-space: pre-line; font-size: 14px; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -59,7 +60,9 @@
 
     <section class="card step try" aria-labelledby="s3">
       <h2 id="s3"><span class="num">3</span> Try it right here</h2>
-      <p class="muted">Type something heated (or paste: <em>"Per my last email, this is the THIRD time. Seriously?!"</em>). Watch the pill, open it, then press <strong>Enter</strong>.</p>
+      <p class="muted">You're replying to Dana. Simmer reads her message <strong>with Gemini Nano on this device only</strong>, finds what she asked, and checks whether your reply answers it. Type something heated (e.g. <em>"Per my last email, I already sent them. Seriously?!"</em>), open the pill, then press <strong>Enter</strong>.</p>
+      <blockquote class="their" data-simmer-thread aria-label="Message you are replying to"><b>Dana Whitfield · Client</b>
+Hi, I still haven't received the Q3 numbers. Can you send them by Friday? Our board meets Monday and I need to know who owns the Berlin launch now.</blockquote>
       <textarea id="demo" aria-label="Try Simmer" placeholder="Type a message you might regret…"></textarea>
       <div class="row"><span id="sent" class="sent" role="status"></span><button id="demo-send" class="btn btn-ghost" type="button" data-simmer-send>Send</button></div>
     </section>

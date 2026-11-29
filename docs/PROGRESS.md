@@ -9,12 +9,13 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 |---|---|
 | Web app (hybrid, App Check, Remote Config, PWA) | ✅ Done; cloud path verified on real project |
 | Chrome extension (5 sites, pill, card, rewrite+Replace, guard, consent, private mode, popup, onboarding) | ✅ Done |
-| Unit tests | ✅ 67 passing |
-| Extension e2e (Playwright, real Chromium) | ✅ 8/8 local (incl. quoted-reply + welcome status) + 1/1 real Firebase |
+| Unit tests | ✅ 88 passing |
+| Extension e2e (Playwright, real Chromium) | ✅ 9/9 local (incl. their-message without Nano) + 1/1 real Firebase |
 | Product-lead audit + security review | ✅ Done; all must-fix items fixed except the human-only ones (Nano, live sites, hosting, judges token) |
 | Firebase project `simmer-hybrid-2fdgf` | ✅ AI Logic, App Check debug token, Remote Config template deployed |
 | Measured latency (cloud) | check `gemini-3.5-flash-lite` ~1.0–1.3 s warm (first call after page load: 10–12 s before the App Check warm-up, 1.36 s after — measured 2026-11-29 on localhost); rewrite ~1.25–1.4 s |
-| On-device Nano path | ❌ NOT verified yet (user's Chrome has Nano "ready"; needs CHECKLIST A) |
+| On-device Nano path | ✅ Verified 2026-11-29 in the user's Chrome: Welcome shows Nano **Ready**, check badge **ON-DEVICE · GEMINI NANO**, 2980 ms (first check; warm latency not measured yet). Nano works inside the offscreen document (risk R1 closed). |
+| B+C "Did you answer them?" | ✅ Built (asks read on-device, coverage ticks, Fill the gap, context menu, Gmail auto, Welcome demo, web app). Nano lab: asks 8/10, coverage 9/10, read avg 2.2 s (first 8.3 s), check with asks 2.4–3.9 s. ❌ Not yet verified by hand in Gmail / via context menu |
 | Real Gmail / Slack / LinkedIn | ❌ NOT verified by hand (selectors + insertion untested on live sites) |
 | Hosting, video, Devpost form | ❌ Human tasks (`docs/CHECKLIST.md`) |
 
@@ -77,3 +78,11 @@ Top 3 right now: (1) human verifies the Nano ON-DEVICE badge in the extension, (
 - Added `docs/STRATEGY.md` (hackathon + official links, prizes, problem, competitors, chances, browsers, launch),
   `docs/ROADMAP.md` (owner-tagged to-do: before submit / optional iOS / real launch), `docs/RISKS.md` (risk register).
 - The user is moving to a new chat: the next agent should start from AGENTS.md → STRATEGY → PROGRESS → ROADMAP.
+
+### 2026-11-29 — Session 3: idea audit + "Did you answer them?" (B+C)
+- Product-lead idea audit: current Simmer scored 21/40 (idea 3.5/10, "Mail Goggles + tone detector"). Chosen: B+C (their message read on-device only → asks; live answered/missing ticks; cloud rewrite gets asks, never their text). Found and fixed a leak: the web app sent the context box to the cloud rewrite.
+- Verified Nano in the extension's offscreen document (ON-DEVICE badge, 2980 ms first check).
+- Built: `js/thread.js` (TDD), `asksDevice` ONLY_ON_DEVICE model, `simmer:thread` message, context menu, Gmail auto-capture, "They asked" card block, pill "N unanswered", guard lists unanswered asks, "Fill the gap", "They will hear" (reads_as), Firm/Warm/Brief, popup ledger line, web app context box.
+- Nano lab (`extension/pages/lab.html`, 10 samples): asks 8/10, coverage 9/10. Fixed from it: near-duplicate asks, an injected "Send password" ask (credential/money asks now dropped), prompt asks only for things to do/answer.
+- Code review (no CRITICAL): fixed HIGH — automatic checks with asks now stay on-device (asks reach the cloud only on Fill the gap / Cool it down); 4+ digit numbers/phones/amounts masked as [number]; asks fenced as data in prompts; rewrite may not agree/commit to anything new; retry after a failed read; disabled-extension and stale-block bugs. Known: Gmail `.a3s.aiL` may pick the user's own last message in a thread.
+- Next: hand-test Welcome demo + Gmail + context menu in Slack; re-run lab; update SUBMISSION/DEMO_SCRIPT; record video.

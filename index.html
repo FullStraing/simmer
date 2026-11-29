@@ -59,8 +59,9 @@
       </div>
 
       <details class="context">
-        <summary>Replying to something? <span class="muted">(optional, improves the rewrite)</span></summary>
+        <summary>Replying to someone? <span class="muted">Paste their message: Gemini Nano reads it on this device only and checks your reply answers it.</span></summary>
         <textarea id="context" rows="3" maxlength="1500" placeholder="Paste the message you're replying to…"></textarea>
+        <div id="asks" class="asks" aria-live="polite" hidden></div>
       </details>
 
       <textarea id="draft" rows="9" maxlength="3000" placeholder="Type the message you're about to send…" aria-describedby="char-count"></textarea>

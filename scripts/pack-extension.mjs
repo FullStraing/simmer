@@ -40,7 +40,8 @@ async function main() {
   const zip = join(ROOT, `dist/simmer-extension-v${version}${withConfig ? '-judges' : ''}.zip`);
   await rm(stage, { recursive: true, force: true });
   await mkdir(join(ROOT, 'dist'), { recursive: true });
-  const local = (src) => src.endsWith('firebase-config.js') || src.endsWith('local-secrets.js');
+  // Gitignored config, and the dev-only lab page (Nano eval), never ship.
+  const local = (src) => src.endsWith('firebase-config.js') || src.endsWith('local-secrets.js') || /[\\/]pages[\\/]lab[^\\/]*$/.test(src);
   await cp(join(ROOT, 'extension'), stage, { recursive: true, filter: (src) => !local(src) });
   await stripDevMatches(join(stage, 'manifest.json'));
   if (withConfig) {

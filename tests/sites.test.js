@@ -38,3 +38,10 @@ test('editor eligibility skips inputs, tiny boxes and search/subject fields', ()
   assert.equal(isEligibleEditor({ ...big, label: 'Search mail' }), false);
   assert.equal(isEligibleEditor({ ...big, label: 'Subject' }), false);
 });
+
+test('their message is found automatically only in Gmail and the demo page; elsewhere via the context menu', () => {
+  assert.equal(siteFor('mail.google.com').threadSelector, '.a3s.aiL');
+  assert.equal(siteFor('localhost').threadSelector, '[data-simmer-thread]');
+  assert.equal(siteFor('app.slack.com').threadSelector, '');
+  assert.equal(siteFor('example.com').threadSelector, '');
+});

@@ -6,7 +6,7 @@ Likelihood / impact: H = high, M = medium, L = low. Status as of 2026-11-29. Upd
 
 | # | Risk | L | I | Mitigation / status |
 |---|---|---|---|---|
-| R1 | **Gemini Nano does not run inside the extension's offscreen document** (Prompt API availability there is not confirmed by docs or by us). The whole on-device story depends on it. | M | H | Verify first (ROADMAP #2). Fallbacks: run the engine in an extension page (side panel) instead of offscreen; worst case show Nano in the web app and be honest in the video. |
+| R1 | **Gemini Nano does not run inside the extension's offscreen document** (Prompt API availability there is not confirmed by docs or by us). The whole on-device story depends on it. | — | — | **CLOSED 2026-11-29**: ON-DEVICE · GEMINI NANO badge seen in the extension (2980 ms). Original plan: verify first (ROADMAP #2). Fallbacks: run the engine in an extension page (side panel) instead of offscreen; worst case show Nano in the web app and be honest in the video. |
 | R2 | Nano works but is slow or returns invalid JSON often | M | M | Ledger shows "not valid JSON" reasons; shorten the check prompt (`js/prompts.js`), raise `deviceDebounceMs` (`js/router.js`). |
 | R3 | Live sites behave differently from the test fixture: Replace falls back to "Copied", guard misses Gmail's Send (jsaction) or LinkedIn's Enter setting | M | H | Hand test (ROADMAP #4); adjust `sites.js` selectors / `editor.js` insertion; downgrade claims in SUBMISSION to verified sites. |
 | R4 | Not enough time: video and Devpost form are human-only and take ~1.5 h | M | H | Do Phase 1 in order; cut iOS; cut Discord/Outlook claims; keep the web app as-is. |
@@ -16,6 +16,9 @@ Likelihood / impact: H = high, M = medium, L = low. Status as of 2026-11-29. Upd
 | R8 | Video over 3:00 or without footage on the platform | L | H | Script targets 2:50; record real Chrome, never fake a badge. |
 | R9 | Eligibility (country of residence) | L | H | Check the excluded-country list on the Rules page before submitting. |
 | R10 | Devpost deadline/time-zone mistake (2:00 PM **PT** = 4:00 PM CST) | L | H | Submit several hours early; Devpost allows editing until the deadline. |
+
+| R11 | Gmail auto-capture (`.a3s.aiL`) picks the wrong message (the user's own last reply, or an open thread while composing a new mail) | M | L | The card says "They asked" with a **Not this** button; the context menu works everywhere. Hand-test in Gmail. |
+| R12 | Prompt injection via their message steers asks | M | M | Asks: on-device only, fenced as data, numbers masked, credential/money asks dropped, rewrite may not commit to anything new; never affect the send guard. |
 
 ## Security / cost risks
 

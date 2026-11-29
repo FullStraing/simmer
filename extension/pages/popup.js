@@ -7,6 +7,7 @@ async function renderStats() {
   $('device').textContent = String(stats.device || 0);
   $('cloud').textContent = String(stats.cloud || 0);
   $('bytes').textContent = formatBytes(stats.bytes);
+  $('theirs').textContent = `Their messages read on-device: ${stats.threadReads || 0} · ${formatBytes(stats.threadBytes)}, none sent.`;
 }
 
 async function init() {

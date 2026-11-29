@@ -37,11 +37,19 @@ export function planExtensionCheck(s) {
   return Object.freeze({ route: plan.route, reason: plan.reason });
 }
 
+const EMPTY_STATS = Object.freeze({ device: 0, cloud: 0, local: 0, bytes: 0, threadReads: 0, threadBytes: 0 });
+
 /** Pure stats reducer for the routing ledger. */
 export function addToStats(stats, source, bytes = 0) {
-  const base = { device: 0, cloud: 0, local: 0, bytes: 0, ...stats };
+  const base = { ...EMPTY_STATS, ...stats };
   const key = ['device', 'cloud', 'local'].includes(source) ? source : 'local';
   return Object.freeze({ ...base, [key]: base[key] + 1, bytes: base.bytes + (bytes || 0) });
+}
+
+/** Their message was read by Gemini Nano on this device: count it and its bytes (none of them went to the cloud). */
+export function addThreadStats(stats, theirBytes = 0) {
+  const base = { ...EMPTY_STATS, ...stats };
+  return Object.freeze({ ...base, threadReads: base.threadReads + 1, threadBytes: base.threadBytes + (theirBytes || 0) });
 }
 
 /** Cloud rewrites are user-triggered, but a page could script clicks: cap them anyway. */
@@ -59,7 +67,19 @@ export function canRewrite(history, now) {
 
 const MAX_TEXT = 3000;
 const MAX_CONTEXT = 1500;
+const MAX_ASKS = 3;
+const MAX_ASK_CHARS = 80;
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+
+function sanitizeAsks(list) {
+  if (!Array.isArray(list)) return Object.freeze([]);
+  const asks = list
+    .filter((a) => a && Number.isInteger(a.id) && a.id >= 1 && a.id <= MAX_ASKS && typeof a.text === 'string' && a.text.trim())
+    .filter((a, i, all) => all.findIndex((o) => o.id === a.id) === i)
+    .slice(0, MAX_ASKS)
+    .map((a) => Object.freeze({ id: a.id, text: a.text.replace(/\s+/g, ' ').trim().slice(0, MAX_ASK_CHARS) }));
+  return Object.freeze(asks);
+}
 
 /** Never trust message payloads, even from our own content scripts (the page's renderer could be compromised). */
 export function sanitizePayload(p = {}) {
@@ -67,6 +87,7 @@ export function sanitizePayload(p = {}) {
     text: str(p.text, MAX_TEXT),
     audience: Object.hasOwn(AUDIENCES, p.audience) ? p.audience : 'coworker',
     context: str(p.context, MAX_CONTEXT),
+    asks: sanitizeAsks(p.asks),
     siteId: str(p.siteId, 40)
   });
 }

@@ -5,7 +5,7 @@ import { heatLevel, HEAT_LABEL, TONE_LABEL, segmentText } from './format.js';
 const $ = (id) => document.getElementById(id);
 
 export const els = Object.freeze({
-  draft: $('draft'), context: $('context'), audience: $('audience'), charCount: $('char-count'),
+  draft: $('draft'), context: $('context'), asks: $('asks'), audience: $('audience'), charCount: $('char-count'),
   privateToggle: $('private-toggle'), nanoPill: $('nano-pill'), cloudPill: $('cloud-pill'),
   setupBanner: $('setup-banner'), nanoBanner: $('nano-banner'), nanoBannerText: $('nano-banner-text'),
   enableNano: $('btn-enable-nano'), nanoProgress: $('nano-progress'), nanoProgressFill: $('nano-progress-fill'),
@@ -171,4 +171,27 @@ export function toast(message, ms = 3200) {
 export function setBusy(button, busy) {
   button.classList.toggle('is-busy', busy);
   button.disabled = busy;
+}
+
+/**
+ * "They asked" list for the context box: what Gemini Nano found in their message, ticked as the draft answers it.
+ * @param {{ status: string, reason?: string, heat?: number, ms?: number, theirBytes?: number }} thread
+ * @param {Array<{ id: number, text: string, answered: boolean }>} coverage
+ */
+export function renderAsks(thread, coverage) {
+  if (!els.asks) return;
+  els.asks.hidden = thread.status === 'none';
+  if (thread.status === 'none') { els.asks.replaceChildren(); return; }
+  const note = (text) => Object.assign(document.createElement('p'), { className: 'muted small', textContent: text });
+  if (thread.status === 'reading') { els.asks.replaceChildren(note('Reading their message with Gemini Nano on this device…')); return; }
+  if (thread.status !== 'done') { els.asks.replaceChildren(note(thread.reason || 'Could not read their message.')); return; }
+  const list = document.createElement('ul');
+  coverage.forEach((c) => {
+    const li = document.createElement('li');
+    li.className = c.answered ? 'ask done' : 'ask missing';
+    li.textContent = `${c.answered ? '✓' : '○'} ${c.text}`;
+    list.append(li);
+  });
+  const head = Object.assign(document.createElement('strong'), { textContent: coverage.length ? 'They asked' : "They didn't ask for anything specific." });
+  els.asks.replaceChildren(head, list, note(`Read by Gemini Nano in ${thread.ms} ms · they're at ${thread.heat}/100. Their message (${thread.theirBytes} B) never leaves this device; only these asks go with a rewrite.`));
 }

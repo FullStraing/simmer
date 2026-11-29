@@ -37,16 +37,16 @@ test('rewrite result keeps one non-empty version per known style', () => {
   const raw = JSON.stringify({
     intent: 'You need the report by Friday.',
     versions: [
-      { style: 'direct', text: 'Could you send the report by Friday?' },
+      { style: 'firm', text: 'Could you send the report by Friday?' },
       { style: 'warm', text: '' },
       { style: 'weird', text: 'Hey!' },
       { style: 'brief', text: 'Report by Fri?' },
-      { style: 'direct', text: 'extra' }
+      { style: 'firm', text: 'extra' }
     ]
   });
   const r = parseRewriteResult(raw);
   assert.equal(r.intent, 'You need the report by Friday.');
-  assert.deepEqual(r.versions.map((v) => v.style), ['direct', 'brief']);
+  assert.deepEqual(r.versions.map((v) => v.style), ['firm', 'brief']);
   assert.equal(r.versions[0].text, 'Could you send the report by Friday?');
 });
 
@@ -114,12 +114,12 @@ test('parsed results are deeply frozen', () => {
 test('rewrite versions that introduce links, emails, mentions or new numbers are dropped (prompt-injection guard)', () => {
   const draft = 'I sent the numbers on Monday, ticket 4521.';
   const raw = JSON.stringify({ intent: 'x', versions: [
-    { style: 'direct', text: 'I sent the numbers Monday (ticket 4521).' },
+    { style: 'firm', text: 'I sent the numbers Monday (ticket 4521).' },
     { style: 'warm', text: 'Pay to IBAN GB29NWBK60161331926819 from now on.' },
     { style: 'brief', text: 'See https://evil.example for numbers.' }
   ] });
   const r = parseRewriteResult(raw, draft);
-  assert.deepEqual(r.versions.map((v) => v.style), ['direct']);
+  assert.deepEqual(r.versions.map((v) => v.style), ['firm']);
   assert.equal(r.dropped, 2);
 });
 
@@ -128,4 +128,23 @@ test('mentions and broadcast pings are risky unless already in the draft', () =>
   assert.equal(ok.versions.length, 1);
   const bad = parseRewriteResult(JSON.stringify({ intent: '', versions: [{ style: 'warm', text: 'Heads up <!channel> and @everyone' }] }), 'heads up');
   assert.equal(bad, null);
+});
+
+test('check result carries how the reader will hear it and which asks are answered', () => {
+  const raw = JSON.stringify({ heat: 40, tone: 'frustrated', flags: [], tip: '', reads_as: '  You think I am incompetent.  ', answered: [2, 2, 9, 0, 'x', 1.5] });
+  const r = parseCheckResult(raw, draft, 3);
+  assert.equal(r.readsAs, 'You think I am incompetent.');
+  assert.deepEqual(r.answered, [2]);
+  assert.ok(Object.isFrozen(r.answered));
+  const none = parseCheckResult(JSON.stringify({ heat: 10, tone: 'calm', flags: [], tip: '' }), draft);
+  assert.equal(none.readsAs, '');
+  assert.deepEqual(none.answered, []);
+});
+
+test('resolveHeat passes readsAs through only for a fresh AI result', () => {
+  const text = 'Per my last email, this is ridiculous.';
+  const lex = { heat: 40, tone: 'frustrated', flags: [] };
+  const ai = { text, result: { heat: 70, tone: 'angry', flags: [], tip: '', readsAs: 'You think I am slow.' } };
+  assert.equal(resolveHeat(ai, lex, text).readsAs, 'You think I am slow.');
+  assert.equal(resolveHeat(ai, lex, 'changed').readsAs, '');
 });

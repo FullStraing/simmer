@@ -150,3 +150,24 @@ test('quoted reply text is ignored: only the user\'s own text is scored', async 
   await expect(pill(page)).toHaveAttribute('data-level', 'cool');
   await page.close();
 });
+
+test('their message: without Gemini Nano it is not read at all, and the card says so', async () => {
+  const page = await openFixture();
+  await page.evaluate(() => {
+    const q = document.createElement('blockquote');
+    q.setAttribute('data-simmer-thread', '');
+    q.textContent = 'Hi, can you send the Q3 numbers by Friday?';
+    document.body.prepend(q);
+  });
+  await page.locator('#ta').click();
+  await page.locator('#ta').fill(HOT);
+  await pill(page).click();
+  const thread = card(page).locator('.thread');
+  await expect(thread).toContainText('They asked');
+  await expect(thread).toContainText(/Nano|Firebase/, { timeout: 15000 });
+  await expect(thread).not.toContainText('Reading their message');
+  await expect(card(page).getByRole('button', { name: 'Cool it down' })).toBeVisible();
+  await thread.getByRole('button', { name: 'Not replying to this message' }).click();
+  await expect(card(page).locator('.thread')).toHaveCount(0);
+  await page.close();
+});

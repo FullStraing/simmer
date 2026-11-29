@@ -80,6 +80,8 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 | `js/schemas.js` | Pure: JSON schemas shared by on-device `responseConstraint` and cloud `responseSchema`. |
 | `js/format.js` | Pure: heat levels, highlight segmentation, friendly error messages. |
 | `js/env.js` | Nano availability probe, config loader, `?nano=off` demo switch (no Firebase import → app boots offline). |
+| `js/thread.js` | Pure: validate Nano's asks (grounding, dedupe, phishing filter), keyword coverage, merge with the AI's `answered`. |
+| `js/thread-reader.js` | Web app: debounced on-device read of the context box (no Nano → not read). |
 | `js/storage.js` | `safeStorage`: localStorage that never throws (only the private-mode toggle is stored). |
 | `js/ui.js` | DOM rendering (textContent only). |
 | `js/samples.js` | Demo drafts + typing animation. |
@@ -89,7 +91,9 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 | `extension/offscreen.js` | AI engine (needs `window` for Nano): Firebase AI Logic via `core/ai.js`. |
 | `extension/lib/policy.js` | Pure: consent + kill switch + cooldown "defer" on top of `router.js`; stats reducer. |
 | `extension/content/main.js` | In-page controller: editor tracking, debounce, engine calls, rewrite/replace, send guard. |
-| `extension/content/view.js` + `view.css.js` | Shadow-DOM pill + card (textContent only). |
+| `extension/content/view.js` + `view.css.js` | Shadow-DOM pill + card (textContent only). `view-thread.js`: "They asked" block. `dom.js`: element builder. |
+| `extension/content/their-message.js` | Finds their message above the editor (per-site `threadSelector`). |
+| `extension/pages/lab.html` | DEV ONLY (not packed): Nano eval of the asks reader on 10 samples. |
 | `extension/content/editor.js` | Read/write editor text (insertText → paste → clipboard). |
 | `extension/content/sites.js` | Pure: per-site send gesture, Send button selector, default audience, editor eligibility. |
 | `extension/pages/` | Popup (status, toggles, ledger) and Welcome/onboarding (Nano setup, consent, try-it demo). |
@@ -119,7 +123,8 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 13. **Extension: only the extension origin calls Firebase.** Content scripts never import `core/ai.js`; they message the background.
 14. **The App Check debug token is a secret**: only in gitignored `local-secrets.js` (root + extension copy), loaded only on localhost / in the extension (`env.canLoadSecrets`). NEVER in `firebase-config.js` — Hosting serves the repo root, and `scripts/predeploy-check.mjs` blocks a deploy that would publish it. Judges builds use a SEPARATE token (`npm run pack:judges -- --judges-token=<uuid>`); revoke it after judging.
 15. **Extension messaging is locked down**: `chrome.storage` is TRUSTED_CONTEXTS-only (content scripts get prefs via `simmer:prefs`), background checks `sender`, payloads go through `policy.sanitizePayload`, the offscreen engine ignores anything from a content script, cloud rewrites are rate-limited (`canRewrite`), and in-page buttons ignore untrusted (scripted) events.
-16. **Quoted replies are never read or replaced**: `editor.js` stops at `.gmail_quote`, signatures, `blockquote`, Outlook reply headers. Rewrites that ADD links, emails, mentions or 4+ digit numbers not in the draft are dropped (`validate.parseRewriteResult(raw, draft)`).
+16. **Quoted replies are never scored or replaced**: `editor.js` stops at `.gmail_quote`, signatures, `blockquote`, Outlook reply headers. Rewrites that ADD links, emails, mentions or 4+ digit numbers not in the draft are dropped (`validate.parseRewriteResult(raw, draft)`).
+17. **Their message (the one being replied to) is read ON-DEVICE ONLY.** It goes only to the `asksDevice` model (`ONLY_ON_DEVICE`, no `inCloudParams`), `extractAsks` rejects any non-device result, and with no Nano it is not read at all (no cloud fallback, ever). It is never stored, never logged, capped at 1500 chars. Only validated asks leave the reader (`thread.parseAsksResult`: max 3 × 80 chars, links/emails/mentions stripped, must share a word with their message, near-duplicates and credential/money asks dropped); the user sees them before any cloud call. Check and rewrite prompts take asks, never their raw text. Their text never changes the send-guard score. Sources: Gmail `.a3s.aiL` (auto), `[data-simmer-thread]` (demo/Welcome), the context menu "Simmer: I'm replying to this" (user selection, every supported site), the web app's context box.
 
 ## 6. Conventions
 

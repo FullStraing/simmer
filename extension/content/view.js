@@ -3,29 +3,17 @@
 import { CSS } from './view.css.js';
 import { heatLevel, HEAT_LABEL, TONE_LABEL } from '../core/format.js';
 import { AUDIENCES } from '../core/schemas.js';
+import { h } from './dom.js';
+import { threadBlock } from './view-thread.js';
 
 const SRC_LABEL = Object.freeze({ device: 'ON-DEVICE', cloud: 'CLOUD', local: 'LOCAL', pending: '…', error: '!' });
 const AUDIENCE_LABEL = Object.freeze({ coworker: 'a coworker', boss: 'my manager', client: 'a client', family: 'partner / family', friend: 'a friend' });
-
-/** Tiny element builder: h('div', { class: 'x', onclick }, child, 'text'). */
-function h(tag, props = {}, ...children) {
-  const el = document.createElement(tag);
-  Object.entries(props).forEach(([k, v]) => {
-    if (v === undefined || v === null || v === false) return;
-    // Ignore synthetic events: a page script must not be able to click "Cool it down" or "Replace" for the user.
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), (e) => { if (e.isTrusted) v(e); });
-    else if (k === 'class') el.className = v;
-    else el.setAttribute(k, v === true ? '' : String(v));
-  });
-  el.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
-  return el;
-}
 
 const chip = (source, modelName) => h('span', { class: `chip src-${source}` },
   source === 'cloud' && modelName ? `CLOUD · ${modelName.toUpperCase()}` : source === 'device' ? 'ON-DEVICE · GEMINI NANO' : SRC_LABEL[source] || 'LOCAL');
 
 /**
- * @param {object} handlers { onToggle, onClose, onAudience, onCoolDown, onReplace, onCopy, onGuardCool, onGuardSend }
+ * @param {object} handlers { onToggle, onClose, onAudience, onCoolDown, onForgetThread, onReplace, onCopy, onGuardCool, onGuardSend }
  */
 export function createView(handlers) {
   const host = document.createElement('simmer-root');
@@ -50,7 +38,9 @@ export function createView(handlers) {
     pill.title = s.reason || '';
     pill.setAttribute('aria-expanded', String(s.cardOpen));
     pill.replaceChildren(h('span', { class: 'dot' }), h('span', { class: 'num' }, String(s.heat)),
-      h('span', { class: 'tone' }, TONE_LABEL[s.tone] || ''), h('span', { class: `chip src-${s.source}` }, SRC_LABEL[s.source] || 'LOCAL'));
+      h('span', { class: 'tone' }, TONE_LABEL[s.tone] || ''),
+      s.missing.length ? h('span', { class: 'miss' }, `${s.missing.length} unanswered`) : null,
+      h('span', { class: `chip src-${s.source}` }, SRC_LABEL[s.source] || 'LOCAL'));
     if (level !== lastLevel && s.text) live.textContent = `Simmer: ${HEAT_LABEL[level]}, ${s.heat} out of 100.`;
     lastLevel = level;
   }
@@ -60,9 +50,9 @@ export function createView(handlers) {
     const ready = s.guard.secondsLeft <= 0;
     return h('div', { class: 'guard', role: 'alert' },
       h('strong', {}, `Hold on — this reads ${s.heat}/100.`),
-      h('div', {}, 'People rarely regret waiting a few seconds.'),
+      h('div', {}, s.missing.length ? `You haven't answered: ${s.missing.join('; ')}.` : 'People rarely regret waiting a few seconds.'),
       h('div', { class: 'actions' },
-        h('button', { class: 'btn primary', type: 'button', onclick: handlers.onGuardCool }, '❄️ Cool it down'),
+        h('button', { class: 'btn primary', type: 'button', onclick: handlers.onGuardCool }, s.missing.length ? 'Fill the gap' : 'Cool it down'),
         h('button', { class: 'btn danger', type: 'button', disabled: !ready, onclick: handlers.onGuardSend },
           ready ? 'Send anyway' : `Send anyway (${s.guard.secondsLeft})`)));
   }
@@ -96,16 +86,17 @@ export function createView(handlers) {
       h('div', { class: 'head' }, h('span', { class: 'brand' }, h('img', { src: logo, alt: '', width: 18, height: 18 }), 'Simmer'), select,
         h('button', { class: 'x', type: 'button', 'aria-label': 'Close', onclick: handlers.onClose }, '×')),
       guardBlock(s),
+      threadBlock(s, handlers.onForgetThread),
       h('div', { class: 'big' }, h('span', { class: 'n' }, String(s.heat)), h('span', { class: 'lbl' }, `${HEAT_LABEL[level]} · ${TONE_LABEL[s.tone] || ''}`)),
       h('div', { class: 'bar' }, h('div', { class: 'fill', style: `width:${s.heat}%` })),
+      s.readsAs ? h('p', { class: 'hears' }, h('span', { class: 'sec' }, 'They will hear'), h('q', {}, s.readsAs))
+        : s.tip ? h('p', { class: 'tip' }, s.tip) : null,
+      s.flags.length ? h('p', { class: 'marks' }, s.flags.slice(0, 5).map((f) => h('mark', { title: f.why }, f.phrase))) : null,
       h('div', { class: 'route' }, chip(s.source, s.modelName), typeof s.ms === 'number' ? h('span', { class: 'ms' }, `${s.ms} ms`) : null),
       h('p', { class: 'reason' }, s.reason),
-      s.tip ? h('p', { class: 'tip' }, `💡 ${s.tip}`) : null,
-      s.flags.length ? [h('div', { class: 'sec' }, 'Hot phrases'),
-        h('ul', {}, s.flags.slice(0, 5).map((f) => h('li', {}, h('mark', {}, f.phrase), ` — ${f.why}`)))] : null,
       h('div', { class: 'actions' },
         h('button', { class: 'btn primary', type: 'button', disabled: s.rewrite.status === 'loading' || !s.canRewrite, onclick: handlers.onCoolDown },
-          s.rewrite.status === 'loading' ? 'Cooling…' : '❄️ Cool it down')),
+          s.rewrite.status === 'loading' ? 'Writing…' : s.missing.length ? 'Fill the gap' : 'Cool it down')),
       rewriteBlock(s),
       s.notice ? h('p', { class: 'notice', role: 'status' }, s.notice) : null,
       h('p', { class: 'foot' }, 'Drafts are never stored. Esc closes.')

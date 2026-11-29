@@ -49,8 +49,8 @@ test('operator kill switch (Remote Config) blocks cloud checks even with consent
 test('addToStats is immutable and counts bytes', () => {
   const a = addToStats(undefined, 'device');
   const b = addToStats(a, 'cloud', 500);
-  assert.deepEqual(a, { device: 1, cloud: 0, local: 0, bytes: 0 });
-  assert.deepEqual(b, { device: 1, cloud: 1, local: 0, bytes: 500 });
+  assert.deepEqual(a, { device: 1, cloud: 0, local: 0, bytes: 0, threadReads: 0, threadBytes: 0 });
+  assert.deepEqual(b, { device: 1, cloud: 1, local: 0, bytes: 500, threadReads: 0, threadBytes: 0 });
   assert.equal(addToStats(b, 'weird').local, 1);
   assert.ok(Object.isFrozen(b));
 });
@@ -75,4 +75,26 @@ test('sanitizePayload clamps text and audience', async () => {
   assert.equal(p.audience, 'coworker');
   assert.equal(p.context, '');
   assert.equal(sanitizePayload({ text: 5 }).text, '');
+});
+
+test('sanitizePayload keeps only well-formed asks (max 3, ids 1-3, 80 chars)', async () => {
+  const { sanitizePayload } = await import('../extension/lib/policy.js');
+  const p = sanitizePayload({ asks: [{ id: 1, text: 'Q3 numbers' }, { id: 9, text: 'bad id' }, { id: 2, text: 'y'.repeat(200) }, 'junk', { id: 3, text: 7 }] });
+  assert.deepEqual(p.asks.map((a) => a.id), [1, 2]);
+  assert.equal(p.asks[1].text.length, 80);
+  assert.deepEqual(sanitizePayload({ asks: 'nope' }).asks, []);
+  assert.ok(Object.isFrozen(p.asks));
+});
+
+test('addThreadStats counts their messages read on-device and their bytes (never sent)', async () => {
+  const { addThreadStats } = await import('../extension/lib/policy.js');
+  const s = addThreadStats(addThreadStats(undefined, 1200), 40);
+  assert.deepEqual({ reads: s.threadReads, bytes: s.threadBytes, cloud: s.bytes }, { reads: 2, bytes: 1240, cloud: 0 });
+  assert.ok(Object.isFrozen(s));
+});
+
+test('sanitizePayload drops duplicate ask ids and newlines', async () => {
+  const { sanitizePayload } = await import('../extension/lib/policy.js');
+  const p = sanitizePayload({ asks: [{ id: 1, text: 'a\nb' }, { id: 1, text: 'dup' }] });
+  assert.deepEqual(p.asks, [{ id: 1, text: 'a b' }]);
 });

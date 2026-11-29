@@ -43,14 +43,25 @@ function groundFlags(flags, draft) {
 /**
  * @param {string} raw model response text
  * @param {string} draft the text that was checked
- * @returns {Readonly<{ heat: number, tone: string, flags: Array<{phrase:string, why:string}>, tip: string }> | null}
+ * @param {number} [askCount] how many asks were in the prompt (bounds `answered`)
+ * @returns {Readonly<{ heat: number, tone: string, flags: Array<{phrase:string, why:string}>, tip: string, readsAs: string, answered: number[] }> | null}
  */
-export function parseCheckResult(raw, draft) {
+export function parseCheckResult(raw, draft, askCount = 0) {
   const data = parseJson(raw);
   if (!data || typeof data.heat !== 'number' || Number.isNaN(data.heat)) return null;
   const heat = Math.round(clamp(data.heat, 0, 100));
   const tone = TONES.includes(data.tone) ? data.tone : toneFromHeat(heat);
-  return Object.freeze({ heat, tone, flags: freezeAll(groundFlags(data.flags, draft || '')), tip: asText(data.tip, 240) });
+  return Object.freeze({
+    heat, tone, flags: freezeAll(groundFlags(data.flags, draft || '')), tip: asText(data.tip, 240),
+    readsAs: asText(data.reads_as, 140), answered: answeredIds(data.answered, askCount)
+  });
+}
+
+/** Ask numbers (1-based) the model says the reply addresses: integers in range, deduped. */
+function answeredIds(list, askCount) {
+  if (!Array.isArray(list)) return Object.freeze([]);
+  const ids = list.filter((n) => Number.isInteger(n) && n >= 1 && n <= askCount);
+  return Object.freeze([...new Set(ids)]);
 }
 
 // Things a rewrite must never ADD: an injected instruction in quoted third-party text could otherwise
@@ -121,11 +132,11 @@ function mergeFlags(aiFlags, lexFlags) {
  */
 export function resolveHeat(lastAi, lex, text) {
   if (!String(text || '').trim()) {
-    return Object.freeze({ heat: 0, tone: 'calm', flags: freezeAll([]), tip: '', aiFresh: false });
+    return Object.freeze({ heat: 0, tone: 'calm', flags: freezeAll([]), tip: '', readsAs: '', aiFresh: false });
   }
   const fresh = Boolean(lastAi && lastAi.text === text && lastAi.result);
   if (!fresh) {
-    return Object.freeze({ heat: lex.heat, tone: lex.tone, flags: freezeAll(lex.flags), tip: '', aiFresh: false });
+    return Object.freeze({ heat: lex.heat, tone: lex.tone, flags: freezeAll(lex.flags), tip: '', readsAs: '', aiFresh: false });
   }
   const ai = lastAi.result;
   return Object.freeze({
@@ -133,6 +144,7 @@ export function resolveHeat(lastAi, lex, text) {
     tone: ai.tone || lex.tone,
     flags: freezeAll(mergeFlags(ai.flags || [], lex.flags)),
     tip: ai.tip || '',
+    readsAs: ai.readsAs || '',
     aiFresh: true
   });
 }

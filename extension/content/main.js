@@ -3,6 +3,8 @@
 
 import { scoreLexicon } from '../core/lexicon.js';
 import { resolveHeat, HOT_THRESHOLD } from '../core/validate.js';
+import { resolveCoverage, missingAsks } from '../core/thread.js';
+import { findTheirMessage, selectionText } from './their-message.js';
 import { siteFor, isSendKey, isEligibleEditor } from './sites.js';
 import { findEditor, editorFacts, getText, replaceText } from './editor.js';
 import { createView } from './view.js';
@@ -14,10 +16,12 @@ const POSITION_MS = 400;
 const GUARD_EVENTS = Object.freeze(['pointerdown', 'mousedown', 'mouseup', 'click']);
 
 const IDLE_REWRITE = Object.freeze({ status: 'idle' });
+// Their message is never kept here, only what Nano made of it (asks + heat) and where it came from.
+const NO_THREAD = Object.freeze({ status: 'none', asks: Object.freeze([]) });
 const INITIAL = Object.freeze({
   text: '', lastAi: null, source: 'local', modelName: '', ms: undefined,
   reason: 'Every pause in typing is checked. On-device when possible.',
-  audience: 'coworker', cardOpen: false, rewrite: IDLE_REWRITE,
+  audience: 'coworker', cardOpen: false, rewrite: IDLE_REWRITE, thread: NO_THREAD,
   guard: Object.freeze({ open: false, secondsLeft: 0 }), notice: ''
 });
 
@@ -32,6 +36,8 @@ export async function start({ siteId } = {}) {
   let guardTimer = null;
   let seq = 0;
   let bypassUntil = 0;
+  let lastTheirText = '';
+  let threadSeq = 0;
 
   const setState = (patch) => { state = Object.freeze({ ...state, ...patch }); };
   const view = createView({
@@ -43,6 +49,7 @@ export async function start({ siteId } = {}) {
       onText();
     },
     onCoolDown: coolDown,
+    onForgetThread: () => { lastTheirText = ''; threadSeq += 1; setState({ thread: NO_THREAD, lastAi: null }); onText(); },
     onReplace: (i) => applyVersion(i),
     onCopy: (i) => copyVersion(i),
     onGuardCool: () => { stopGuard(); coolDown(); },
@@ -57,9 +64,15 @@ export async function start({ siteId } = {}) {
 
   // ---------- derived ----------
   const heatNow = () => resolveHeat(state.lastAi, scoreLexicon(state.text), state.text);
+  const asksNow = () => (state.thread.status === 'done' ? state.thread.asks : []);
+  const coverageNow = () => resolveCoverage(asksNow(), state.lastAi, state.text);
   const viewState = () => {
     const h = heatNow();
-    return { ...state, heat: h.heat, tone: h.tone, flags: h.flags, tip: h.tip, canRewrite: state.text.trim().length >= 12 };
+    const coverage = coverageNow();
+    return {
+      ...state, heat: h.heat, tone: h.tone, flags: h.flags, tip: h.tip, readsAs: h.readsAs,
+      coverage, missing: missingAsks(coverage), canRewrite: state.text.trim().length >= 12
+    };
   };
   const rect = () => (active?.isConnected ? active.getBoundingClientRect() : null);
   function render() { view.render(viewState(), rect()); }
@@ -77,7 +90,7 @@ export async function start({ siteId } = {}) {
   async function runCheck(mySeq) {
     const text = state.text;
     if (mySeq !== seq || !text.trim()) return;
-    const res = await send('simmer:check', { text, audience: state.audience });
+    const res = await send('simmer:check', { text, audience: state.audience, asks: asksNow() });
     if (mySeq !== seq || text !== state.text) return; // superseded by newer typing
     if (res?.disabled) { enabled = false; active = null; setState({ ...INITIAL, audience: state.audience }); render(); return; }
     if (res?.error) { setState({ source: 'error', reason: res.error }); render(); return; }
@@ -106,12 +119,37 @@ export async function start({ siteId } = {}) {
     }
   }
 
+  // ---------- their message (on-device only) ----------
+  async function readThread(theirText, origin) {
+    if (!enabled || !theirText || theirText === lastTheirText) return;
+    lastTheirText = theirText;
+    const mine = ++threadSeq;
+    setState({ thread: Object.freeze({ status: 'reading', asks: Object.freeze([]), origin }) });
+    render();
+    const res = await send('simmer:thread', { context: theirText });
+    if (mine !== threadSeq) return;
+    if (res?.disabled) { enabled = false; lastTheirText = ''; setState({ thread: NO_THREAD }); render(); return; }
+    if (res?.error || !Array.isArray(res?.asks)) lastTheirText = ''; // allow a retry on refocus (e.g. once Nano is ready)
+    const thread = res?.error || !Array.isArray(res?.asks)
+      ? Object.freeze({ status: res?.error === 'needs-nano' ? 'needs-nano' : 'error', asks: Object.freeze([]), origin, reason: res?.reason || res?.error || 'Could not read their message.' })
+      : Object.freeze({ status: 'done', asks: res.asks, heat: res.heat, ms: res.ms, theirBytes: res.theirBytes, origin });
+    setState({ thread, lastAi: null });
+    onText(); // re-check the draft against their asks
+  }
+
+  // The context menu ("Simmer: I'm replying to this") works on every supported site, including Slack and LinkedIn.
+  chrome.runtime.onMessage.addListener((msg, sender) => {
+    if (sender.id !== chrome.runtime.id || sender.tab || msg?.type !== 'simmer:their-message') return false;
+    readThread(selectionText(msg.text), 'selection');
+    return false;
+  });
+
   // ---------- rewrite ----------
   async function coolDown() {
     if (state.rewrite.status === 'loading' || !state.text.trim()) return;
     setState({ cardOpen: true, rewrite: Object.freeze({ status: 'loading' }), notice: '' });
     render();
-    const res = await send('simmer:rewrite', { text: state.text, audience: state.audience });
+    const res = await send('simmer:rewrite', { text: state.text, audience: state.audience, asks: asksNow() });
     setState({
       rewrite: res?.error
         ? Object.freeze({ status: 'error', error: res.error })
@@ -184,7 +222,10 @@ export async function start({ siteId } = {}) {
     if (el === active) return;
     active = el;
     setState({ lastAi: null, rewrite: IDLE_REWRITE, cardOpen: false });
+    const theirs = findTheirMessage(site, el);
+    if (!theirs && state.thread.origin === 'page') { lastTheirText = ''; threadSeq += 1; setState({ thread: NO_THREAD }); }
     onText();
+    if (theirs) readThread(theirs, 'page');
   }
 
   document.addEventListener('focusin', (e) => {

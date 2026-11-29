@@ -73,5 +73,24 @@ mark { background: #fde2df; color: #8b2c26; border-radius: 4px; padding: 0 3px; 
 .notice { margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--device); }
 .err { color: var(--hot); font-weight: 600; }
 .foot { margin-top: 12px; font-size: 11px; color: var(--muted); }
+.miss { font-size: 10.5px; color: var(--warm); border: 1px solid var(--warm); border-radius: 999px; padding: 0 6px; }
+.thread { border: 1px solid var(--line); background: var(--soft); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+.thread-head { display: flex; align-items: center; gap: 8px; }
+.thread-head .sec { margin: 0; flex: 1; }
+.link { border: none; background: none; color: var(--muted); font: inherit; font-size: 11.5px; cursor: pointer; text-decoration: underline; padding: 0; }
+.asks { margin: 8px 0 0; gap: 6px; }
+.ask { display: flex; gap: 8px; align-items: baseline; font-weight: 600; }
+.tick { width: 16px; flex-shrink: 0; text-align: center; font-weight: 800; }
+.ask.done { color: var(--muted); } .ask.done .tick { color: var(--cool); }
+.ask.missing .tick { color: var(--warm); }
+.thread-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.compare { margin: 8px 0 0; font-size: 12px; font-weight: 600; }
+.compare.up { color: var(--hot); }
+.privacy { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
+.hears { margin: 10px 0 0; display: grid; gap: 2px; }
+.hears .sec { margin: 0; }
+.hears q { font-size: 15px; font-weight: 700; line-height: 1.35; }
+.marks { margin: 8px 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 `;
