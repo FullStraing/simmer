@@ -23,7 +23,7 @@ const ready = (async () => {
   }
   try {
     const { createAiClient } = await import('./core/ai.js');
-    ai = createAiClient(conf.firebaseConfig, conf.simmerConfig);
+    ai = await createAiClient(conf.firebaseConfig, conf.simmerConfig);
   } catch (error) {
     console.error('[simmer] engine failed to start', error);
     configError = error.message;
@@ -39,7 +39,7 @@ function sourceReason(plan, source) {
 async function status() {
   await ready;
   nanoStatus = await detectNano();
-  return { configured: Boolean(ai), configError, nanoStatus };
+  return { configured: Boolean(ai), configError, nanoStatus, remote: ai?.remote || null };
 }
 
 async function check({ text, audience, settings }) {
@@ -47,7 +47,7 @@ async function check({ text, audience, settings }) {
   const s = { ...DEFAULT_SETTINGS, ...settings };
   const lex = scoreLexicon(text);
   const plan = planExtensionCheck({
-    settings: s, configured: Boolean(ai), nanoStatus, online: navigator.onLine,
+    settings: s, configured: Boolean(ai), cloudPaused: ai ? !ai.remote.cloudChecksEnabled : false, nanoStatus, online: navigator.onLine,
     now: Date.now(), lastCloudAt, length: text.trim().length
   });
   if (plan.route === 'local') return { source: 'local', reason: plan.reason, ai: null };

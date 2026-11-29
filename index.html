@@ -5,13 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Simmer — cool down before you send</title>
   <meta name="description" content="Simmer warns you, privately and on-device, before you send a message you'll regret. Built with Firebase AI Logic hybrid inference." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🫖</text></svg>" />
+  <meta name="simmer-app" content="web" />
+  <meta name="theme-color" content="#1d1b19" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">🫖</span>
+      <img class="brand-mark" src="assets/icon.svg" alt="" width="44" height="44" />
       <div>
         <h1>Simmer</h1>
         <p class="tagline">Catches the message you'll regret — <strong>while you type</strong>, on your device.</p>
@@ -20,6 +24,7 @@
     <div class="status" aria-live="polite">
       <span id="nano-pill" class="pill pill-muted" title="On-device model status">Nano: checking…</span>
       <span id="cloud-pill" class="pill pill-muted" title="Cloud model status">Cloud: checking…</span>
+      <a class="pill pill-cta" href="https://github.com/FullStraing/simmer#chrome-extension" target="_blank" rel="noopener">Get the Chrome extension</a>
       <label class="switch" title="Private mode: drafts never leave this device">
         <input id="private-toggle" type="checkbox" />
         <span class="switch-track"><span class="switch-thumb"></span></span>

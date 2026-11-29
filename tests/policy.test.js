@@ -39,6 +39,13 @@ test('private mode beats consent', () => {
   assert.match(p.reason, /Private mode/);
 });
 
+test('operator kill switch (Remote Config) blocks cloud checks even with consent', () => {
+  const p = planExtensionCheck({ ...base, nanoStatus: 'unavailable', cloudPaused: true });
+  assert.equal(p.route, 'local');
+  assert.match(p.reason, /Remote Config/);
+  assert.equal(planExtensionCheck({ ...base, cloudPaused: true }).route, 'device');
+});
+
 test('addToStats is immutable and counts bytes', () => {
   const a = addToStats(undefined, 'device');
   const b = addToStats(a, 'cloud', 500);

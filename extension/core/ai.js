@@ -11,12 +11,15 @@
 import { initializeApp } from '../vendor/firebase-app.js';
 import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider } from '../vendor/firebase-app-check.js';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from '../vendor/firebase-ai.js';
+import { getRemoteConfig, fetchAndActivate, getAll } from '../vendor/firebase-remote-config.js';
 import { CHECK_SCHEMA, REWRITE_SCHEMA } from './schemas.js';
 import { buildCheckPrompt, buildRewritePrompt, byteLength } from './prompts.js';
 import { normalizeSource } from './router.js';
 import { ON_DEVICE_IO } from './env.js';
+import { RC_DEFAULTS, toRemoteSettings } from './remote-settings.js';
 
-const TIMEOUT_MS = Object.freeze({ check: 20000, rewrite: 45000 });
+const TIMEOUT_MS = Object.freeze({ check: 20000, rewrite: 45000, remoteConfig: 3500 });
+const RC_MIN_FETCH_INTERVAL_MS = 10 * 60 * 1000;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 function setUpAppCheck(app, cfg) {
@@ -95,11 +98,30 @@ async function run(model, prompt, timeoutMs, cloudModelName) {
 }
 
 /**
+ * Firebase Remote Config: the operator can swap cloud models or pause cloud checks without a deploy.
+ * Never blocks the app: on timeout/failure the local config is used.
+ */
+async function loadRemoteSettings(app, cfg) {
+  const fallback = { checkModel: cfg.checkModel, rewriteModel: cfg.rewriteModel };
+  try {
+    const rc = getRemoteConfig(app);
+    rc.settings = { minimumFetchIntervalMillis: RC_MIN_FETCH_INTERVAL_MS, fetchTimeoutMillis: TIMEOUT_MS.remoteConfig };
+    rc.defaultConfig = { ...RC_DEFAULTS, check_model: cfg.checkModel, rewrite_model: cfg.rewriteModel };
+    await withTimeout(fetchAndActivate(rc), TIMEOUT_MS.remoteConfig);
+    const values = Object.fromEntries(Object.entries(getAll(rc)).map(([k, v]) => [k, v.asString()]));
+    return Object.freeze({ ...toRemoteSettings(values, fallback), source: 'remote' });
+  } catch (error) {
+    console.warn('[simmer] Remote Config unavailable, using local config', error);
+    return Object.freeze({ ...toRemoteSettings({}, fallback), source: 'defaults' });
+  }
+}
+
+/**
  * @param {object} firebaseConfig
  * @param {object} simmerConfig
  */
-export function createAiClient(firebaseConfig, simmerConfig) {
-  const cfg = Object.freeze({
+export async function createAiClient(firebaseConfig, simmerConfig) {
+  const local = Object.freeze({
     checkModel: 'gemini-3.5-flash-lite', rewriteModel: 'gemini-3.5-flash-lite',
     checkThinking: 'MINIMAL', rewriteThinking: 'LOW',
     ...simmerConfig
@@ -107,17 +129,20 @@ export function createAiClient(firebaseConfig, simmerConfig) {
   let app;
   try {
     app = initializeApp(firebaseConfig);
-    setUpAppCheck(app, cfg);
+    setUpAppCheck(app, local);
   } catch (error) {
     console.error('[simmer] Firebase init failed', error);
     throw new Error(`Firebase setup failed: ${error.message}`);
   }
+  const remote = await loadRemoteSettings(app, local);
+  const cfg = Object.freeze({ ...local, checkModel: remote.checkModel, rewriteModel: remote.rewriteModel });
   const ai = getAI(app, { backend: new GoogleAIBackend() });
   const models = buildModels(ai, cfg);
   let deviceInitStarted = false;
 
   return Object.freeze({
     cfg,
+    remote,
 
     /**
      * Must be called from a user gesture. Starts the Nano download if needed.

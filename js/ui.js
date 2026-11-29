@@ -26,7 +26,8 @@ const BADGE = Object.freeze({
   device: { cls: 'badge-device', label: 'ON-DEVICE · GEMINI NANO' },
   cloud: { cls: 'badge-cloud', label: 'CLOUD · GEMINI' },
   local: { cls: 'badge-local', label: 'LOCAL RULES · INSTANT' },
-  pending: { cls: 'badge-pending', label: 'CHECKING…' }
+  pending: { cls: 'badge-pending', label: 'CHECKING…' },
+  config: { cls: 'badge-local', label: 'CONFIG' }
 });
 
 export function setBadge(el, source, modelName) {

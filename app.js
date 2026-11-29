@@ -63,7 +63,11 @@ const rewritePlan = () => planRewrite(planInput(0));
 
 function checkPlan(length) {
   if (!ai) return Object.freeze({ route: 'local', debounceMs: 0, reason: 'Firebase not configured: local rules only.' });
-  return planCheck(planInput(length));
+  const plan = planCheck(planInput(length));
+  if (plan.route === 'cloud' && !ai.remote.cloudChecksEnabled) {
+    return Object.freeze({ route: 'local', debounceMs: 0, reason: 'Cloud checks are paused by the operator (Firebase Remote Config). On-device and local rules still run.' });
+  }
+  return plan;
 }
 
 // ---------- Tone check ----------
@@ -294,8 +298,10 @@ async function boot() {
   } else {
     try {
       const { createAiClient } = await import('./js/ai.js');
-      ai = createAiClient(conf.firebaseConfig, conf.simmerConfig);
+      ai = await createAiClient(conf.firebaseConfig, conf.simmerConfig);
       setState({ configured: true });
+      const r = ai.remote;
+      ui.addLogRow({ task: 'config', source: 'config', reason: `${r.source === 'remote' ? 'Firebase Remote Config' : 'Local config (Remote Config unreachable)'}: checks → ${r.checkModel}, rewrites → ${r.rewriteModel}, cloud checks ${r.cloudChecksEnabled ? 'on' : 'paused'}.` });
     } catch (error) {
       console.error('[simmer] AI client failed to start', error);
       els.setupBanner.hidden = false;
@@ -309,3 +315,7 @@ async function boot() {
 }
 
 boot();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch((error) => console.warn('[simmer] offline shell unavailable', error));
+}

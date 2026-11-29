@@ -1,0 +1,19 @@
+{
+  "parameters": {
+    "check_model": {
+      "defaultValue": { "value": "gemini-3.5-flash-lite" },
+      "description": "Cloud model for the throttled tone-check fallback (used only when Gemini Nano is unavailable).",
+      "valueType": "STRING"
+    },
+    "rewrite_model": {
+      "defaultValue": { "value": "gemini-3.5-flash-lite" },
+      "description": "Cloud model for the user-triggered 'Cool it down' rewrite.",
+      "valueType": "STRING"
+    },
+    "cloud_checks_enabled": {
+      "defaultValue": { "value": "true" },
+      "description": "Operator kill switch: false pauses automatic cloud tone checks (on-device and local rules keep working).",
+      "valueType": "BOOLEAN"
+    }
+  }
+}

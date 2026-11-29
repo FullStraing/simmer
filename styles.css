@@ -31,7 +31,9 @@ code { background: #00000010; padding: 1px 5px; border-radius: 5px; font-size: 0
   padding: 18px 28px; background: var(--card); border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 12px; }
-.brand-mark { font-size: 2.2rem; }
+.brand-mark { width: 44px; height: 44px; border-radius: 11px; }
+.pill-cta { color: #fff; background: var(--ink); border-color: var(--ink); text-decoration: none; }
+.pill-cta:hover { opacity: .9; }
 .brand h1 { font-size: 1.5rem; letter-spacing: -0.02em; }
 .tagline { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
 .status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

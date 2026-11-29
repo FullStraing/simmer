@@ -12,7 +12,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 });
 
 /**
- * @param {{ settings: object, configured: boolean, nanoStatus: string, online: boolean, now: number, lastCloudAt: number, length: number }} s
+ * @param {{ settings: object, configured: boolean, cloudPaused?: boolean, nanoStatus: string, online: boolean, now: number, lastCloudAt: number, length: number }} s
  * @returns {Readonly<{ route: 'device'|'cloud'|'local'|'defer', reason: string, deferMs?: number }>}
  */
 export function planExtensionCheck(s) {
@@ -20,8 +20,11 @@ export function planExtensionCheck(s) {
   if (!s.configured) {
     return Object.freeze({ route: 'local', reason: 'Firebase AI Logic is not configured yet (see README → Chrome extension). Local rules only.' });
   }
-  const noCloud = settings.privateMode || !settings.cloudConsent;
+  const noCloud = settings.privateMode || !settings.cloudConsent || Boolean(s.cloudPaused);
   const plan = planCheck({ nanoStatus: s.nanoStatus, privateMode: noCloud, online: s.online, now: s.now, lastCloudAt: s.lastCloudAt, length: s.length });
+  if (plan.route === 'local' && s.cloudPaused && !settings.privateMode && !nanoReady(s.nanoStatus) && s.length >= CHECK_TIMING.minChars) {
+    return Object.freeze({ route: 'local', reason: 'Cloud checks are paused by the operator (Firebase Remote Config). Local rules still run.' });
+  }
   const blockedOnlyByConsent = plan.route === 'local' && !settings.privateMode && !settings.cloudConsent
     && !nanoReady(s.nanoStatus) && s.length >= CHECK_TIMING.minChars;
   if (blockedOnlyByConsent) {

@@ -15,7 +15,9 @@
   "permissions": ["storage", "offscreen"],
   "host_permissions": [
     "https://firebasevertexai.googleapis.com/*",
-    "https://content-firebaseappcheck.googleapis.com/*"
+    "https://content-firebaseappcheck.googleapis.com/*",
+    "https://firebaseremoteconfig.googleapis.com/*",
+    "https://firebaseinstallations.googleapis.com/*"
   ],
   "content_scripts": [
     {

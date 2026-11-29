@@ -26,7 +26,7 @@ async function enableNano() {
     const conf = await loadConfig();
     if (!conf || !isConfigured(conf.firebaseConfig)) throw new Error('Firebase config missing in the extension.');
     const { createAiClient } = await import('../core/ai.js');
-    const ai = createAiClient(conf.firebaseConfig, conf.simmerConfig);
+    const ai = await createAiClient(conf.firebaseConfig, conf.simmerConfig);
     await ai.initDevice((pct) => { $('bar').style.width = `${pct}%`; });
     button.textContent = 'Ready';
   } catch (error) {

@@ -1,12 +1,40 @@
 {
   "hosting": {
     "public": ".",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "tests/**", "docs/**", "package.json", "*.md", "LICENSE"],
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "tests/**",
+      "docs/**",
+      "package.json",
+      "*.md",
+      "LICENSE",
+      "e2e/**",
+      "extension/**",
+      "scripts/**",
+      "assets/*.md",
+      "playwright.config.js",
+      "package-lock.json",
+      "remoteconfig.template.json",
+      "test-results/**",
+      "playwright-report/**",
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
     "headers": [
       {
         "source": "**/*.@(js|css|html)",
-        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
     ]
+  },
+  "remoteconfig": {
+    "template": "remoteconfig.template.json"
   }
 }
