@@ -20,12 +20,10 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 
 ## Next steps (priority order)
 
-1. Human: CHECKLIST A (Nano ON-DEVICE badge in the extension + web app) and B (live Slack/Gmail/LinkedIn).
-2. Agent: fix whatever A/B reveal (site selectors in `extension/content/sites.js`, insertion paths in `editor.js`).
-3. Human: CHECKLIST C (reCAPTCHA key) → agent or human deploys hosting.
-4. Decide D (judges zip with token or not) → `gh release create`.
-5. Video (`docs/DEMO_SCRIPT.md`) + Devpost form (`docs/SUBMISSION.md`).
-6. Run the product-lead agent for a final audit before submitting.
+The full, owner-tagged to-do list lives in **`docs/ROADMAP.md`** (Phase 1 = must do before submitting).
+Risks: **`docs/RISKS.md`**. Strategy and official hackathon links: **`docs/STRATEGY.md`**.
+Top 3 right now: (1) human verifies the Nano ON-DEVICE badge in the extension, (2) hosting with a reCAPTCHA key,
+(3) record the video.
 
 ## Known issues / risks
 
@@ -74,3 +72,8 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 - Product-lead audit: SHIP AFTER FIXES (8/7.5/7/8). Fixed: no-config dead end copy, welcome notice, empty pill flash, second-person "Your goal", honest placeholders in SUBMISSION, localhost stripped from release zip, one tagline, Replace wording, Nano download error text.
 - Security review: CRITICAL debug token would be hosted → moved to `local-secrets.js` + predeploy guard; HIGH separate judges token; MEDIUM sender checks, TRUSTED_CONTEXTS storage, rewrite rate limit, isTrusted UI, quoted-reply safety, risky-rewrite filter.
 - Screenshot review caught a real first-run bug: Welcome stuck on "Checking…" (sender.tab check + offscreen not ready). Fixed with URL-based page detection + engine message retry; regression e2e added.
+
+### 2026-11-29 — Session 2, part 3: planning docs
+- Added `docs/STRATEGY.md` (hackathon + official links, prizes, problem, competitors, chances, browsers, launch),
+  `docs/ROADMAP.md` (owner-tagged to-do: before submit / optional iOS / real launch), `docs/RISKS.md` (risk register).
+- The user is moving to a new chat: the next agent should start from AGENTS.md → STRATEGY → PROGRESS → ROADMAP.

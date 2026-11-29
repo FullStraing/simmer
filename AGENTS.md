@@ -13,7 +13,8 @@ Firebase project: **`simmer-hybrid-2fdgf`** (web app "Simmer Web"). Target prize
 A product-lead agent is defined in `.claude/agents/simmer-product-lead.md` — run it before and after each milestone.
 
 Entry for the **#BuildHybridAI 2026** hackathon (Devpost, Firebase/Google).
-- Hackathon page: https://firebasehybridaihackathon.devpost.com/
+- Hackathon page: https://firebasehybridaihackathon.devpost.com/ · Rules: https://firebasehybridaihackathon.devpost.com/rules
+  (all official links + plain-language strategy: `docs/STRATEGY.md`)
 - **Deadline: Mon Nov 30 2026, 2:00 PM Pacific Time.** Judging Dec 10–16.
 - Platform category: **Web (Chrome)**.
 - Judging criteria: Technological Implementation · Design · Potential Impact · Quality of the Idea.
@@ -131,4 +132,9 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 
 ## 7. Current status and next steps
 
-See `docs/PROGRESS.md` → "Current status" and "Next steps". Manual tasks for the human are in `docs/CHECKLIST.md`.
+Start with these, in order:
+1. `docs/STRATEGY.md` — the hackathon (with official links), prizes, problem, competitors, chances.
+2. `docs/PROGRESS.md` — current status and session log.
+3. `docs/ROADMAP.md` — the to-do list (Phase 1 before submitting, Phase 2 optional iOS, Phase 3 real launch) with owners.
+4. `docs/RISKS.md` — risk register (submission, security/cost, product, launch) + environment notes.
+5. `docs/CHECKLIST.md` — click-by-click steps for the human-only tasks.

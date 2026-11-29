@@ -79,6 +79,8 @@ npm run e2e:cloud # + 1 test against the real Firebase project (check → Cool i
 
 ## Project docs
 - [AGENTS.md](AGENTS.md): handoff guide for AI agents and contributors (start here)
+- [docs/STRATEGY.md](docs/STRATEGY.md) (hackathon links, prizes, competitors, chances) · [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/RISKS.md](docs/RISKS.md)
+- Hackathon: [#BuildHybridAI 2026 on Devpost](https://firebasehybridaihackathon.devpost.com/) · [Rules](https://firebasehybridaihackathon.devpost.com/rules)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DECISIONS.md](docs/DECISIONS.md) · [docs/PROGRESS.md](docs/PROGRESS.md)
 - [docs/SUBMISSION.md](docs/SUBMISSION.md) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [docs/CHECKLIST.md](docs/CHECKLIST.md)
 
