@@ -29,12 +29,19 @@ test('nano downloading reports the download as the reason', () => {
   assert.match(p.reason, /download/i);
 });
 
-test('cloud cooldown → local rules until interval passes', () => {
+test('cloud cooldown → cloud check is delayed until the interval passes (final draft is still checked)', () => {
   const p = planCheck({ ...base, nanoStatus: 'unavailable', lastCloudAt: base.now - 1000 });
-  assert.equal(p.route, 'local');
+  assert.equal(p.route, 'cloud');
+  assert.equal(p.debounceMs, CHECK_TIMING.cloudMinIntervalMs - 1000);
   assert.match(p.reason, /cooldown/i);
   const later = planCheck({ ...base, nanoStatus: 'unavailable', lastCloudAt: base.now - CHECK_TIMING.cloudMinIntervalMs });
   assert.equal(later.route, 'cloud');
+  assert.equal(later.debounceMs, CHECK_TIMING.cloudDebounceMs);
+});
+
+test('cooldown delay is never shorter than the normal cloud debounce', () => {
+  const p = planCheck({ ...base, nanoStatus: 'unavailable', lastCloudAt: base.now - (CHECK_TIMING.cloudMinIntervalMs - 100) });
+  assert.equal(p.debounceMs, CHECK_TIMING.cloudDebounceMs);
 });
 
 test('private mode never routes a check to the cloud', () => {

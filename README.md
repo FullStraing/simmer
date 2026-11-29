@@ -55,7 +55,7 @@ Edit `firebase-config.js`: paste your `firebaseConfig` values and the reCAPTCHA 
 ### 5. Turn on Gemini Nano in Chrome (desktop Chrome 139+)
 1. Open `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → **Enabled** → Relaunch.
 2. Optional: DevTools console → `await LanguageModel.availability()` should be `available`, `downloadable` or `downloading`.
-   If `downloadable`, Simmer shows **Enable on-device AI** and downloads it with a progress bar.
+   If `downloadable`, Simmer shows **Enable on-device AI** and downloads it with a progress bar (several GB, one time).
 
 ### 6. Run locally
 ```bash
@@ -89,7 +89,7 @@ Add the hosting domain to your reCAPTCHA key. Hosted pages use reCAPTCHA v3, not
 
 ## Tests
 ```bash
-npm test          # 35+ unit tests, node --test, zero dependencies
+npm test          # 44 unit tests, node --test, zero dependencies
 npm run coverage  # ~99% line coverage of the pure modules (router, lexicon, validation, prompts, format)
 ```
 

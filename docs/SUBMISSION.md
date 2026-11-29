@@ -32,11 +32,11 @@ All inference goes through **Firebase AI Logic** (`firebase/ai`, JS SDK 13.4.0, 
 | "Cool it down" rewrite | `PREFER_IN_CLOUD` | Fallback when offline | `gemini-3.5-flash` | Rare + quality-critical → cloud |
 | Private mode (both tasks) | `ONLY_ON_DEVICE` | Gemini Nano | never | Drafts never leave the device |
 
-- `initializeDeviceModel()` runs on the first keystroke/click (Chrome's user-activation rule) and shows Nano download progress.
+- `initializeDeviceModel()` runs on an explicit **Enable on-device AI** click (Chrome's user-activation rule, and no surprise multi-GB download) and shows download progress.
 - `response.inferenceSource` drives the badge, so a cloud fallback is labelled honestly.
 - Both paths share one JSON schema; model output is validated in code (scores clamped, tones checked, and any "flagged phrase" that doesn't literally appear in the draft is dropped).
 - A deterministic lexicon scores every keystroke in 0 ms and acts as a floor, so the meter works offline, before Nano downloads and even without Firebase.
-- Vanilla JS, no build step, 35+ unit tests (`node --test`), Apache-2.0.
+- Vanilla JS, no build step, 44 unit tests (`node --test`), Apache-2.0.
 
 ## Challenges we ran into
 - **Calling a model on every pause.** We needed debounce + a single in-flight request + stale-result guards so fast typing never shows an old score, and a hard cloud throttle so a device without Nano doesn't burn quota.

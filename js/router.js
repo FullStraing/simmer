@@ -43,8 +43,10 @@ export function planCheck(s) {
   if (!s.online) {
     return plan('local', 0, `Offline and ${nanoWhy(s.nanoStatus)}: local rules only.`);
   }
-  if (s.now - s.lastCloudAt < CHECK_TIMING.cloudMinIntervalMs) {
-    return plan('local', 0, 'Cloud cooldown (saving quota): local rules until the next cloud check.');
+  const waitMs = s.lastCloudAt + CHECK_TIMING.cloudMinIntervalMs - s.now;
+  if (waitMs > 0) {
+    // Still check the final draft in the cloud, just later; local rules cover the gap.
+    return plan('cloud', Math.max(CHECK_TIMING.cloudDebounceMs, waitMs), `Cloud cooldown (saving quota): local rules now, cloud check in ${Math.ceil(Math.max(CHECK_TIMING.cloudDebounceMs, waitMs) / 1000)}s. ${nanoWhy(s.nanoStatus)}.`);
   }
   return plan('cloud', CHECK_TIMING.cloudDebounceMs, `Cloud fallback: ${nanoWhy(s.nanoStatus)}. Throttled to 1 check / ${CHECK_TIMING.cloudMinIntervalMs / 1000}s.`);
 }

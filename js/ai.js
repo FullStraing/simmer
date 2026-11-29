@@ -20,11 +20,14 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 function setUpAppCheck(app, cfg) {
   const isLocal = LOCAL_HOSTS.has(self.location.hostname);
-  if (isLocal || cfg.appCheckDebugToken) {
-    // Debug provider: prints a token in DevTools to register in the Firebase console.
+  if (isLocal) {
+    // Debug provider (localhost only): prints a token in DevTools to register in the Firebase console.
+    // A pre-registered token string can be set in simmerConfig.appCheckDebugToken.
     self.FIREBASE_APPCHECK_DEBUG_TOKEN = cfg.appCheckDebugToken || true;
   } else if (!cfg.recaptchaSiteKey) {
-    throw new Error('App Check needs simmerConfig.recaptchaSiteKey (or appCheckDebugToken) on a hosted page.');
+    throw new Error('App Check needs simmerConfig.recaptchaSiteKey on a hosted page.');
+  } else if (cfg.appCheckDebugToken) {
+    console.warn('[simmer] appCheckDebugToken is ignored outside localhost (it would be public).');
   }
   return initializeAppCheck(app, {
     provider: new ReCaptchaV3Provider(cfg.recaptchaSiteKey || 'debug-provider-in-use'),
@@ -94,13 +97,20 @@ export function createAiClient(firebaseConfig, simmerConfig) {
   return Object.freeze({
     cfg,
 
-    /** Must be called from a user gesture (click / keydown). Starts the Nano download if needed. */
-    initDevice(onProgress) {
-      if (deviceInitStarted) return Promise.resolve();
+    /**
+     * Must be called from a user gesture. Starts the Nano download if needed.
+     * The model is per browser, so one adapter is enough (the others see it as available).
+     * Rejects on failure and allows a retry.
+     */
+    async initDevice(onProgress) {
+      if (deviceInitStarted) return;
       deviceInitStarted = true;
-      const progress = (v) => onProgress?.(Math.round(v * 1000) / 10);
-      return Promise.allSettled(Object.values(models).map((m) => m.initializeDeviceModel(progress)))
-        .then((results) => results.filter((r) => r.status === 'rejected').forEach((r) => console.warn('[simmer] initializeDeviceModel', r.reason)));
+      try {
+        await models.checkHybrid.initializeDeviceModel((v) => onProgress?.(Math.round(v * 1000) / 10));
+      } catch (error) {
+        deviceInitStarted = false;
+        throw error;
+      }
     },
 
     /** forceCloud is only used by the `?nano=off` demo switch (see env.js). */

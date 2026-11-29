@@ -9,7 +9,8 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 |---|---|
 | Idea + pitch | ✅ Done (`docs/IDEAS.md`) |
 | App code (UI, router, lexicon, Firebase AI Logic hybrid, App Check) | ✅ Done |
-| Unit tests | ✅ 35 tests passing, ~99% line coverage of pure modules |
+| Unit tests | ✅ 44 tests passing, ~99% line coverage of pure modules |
+| Code review (code-reviewer agent) | ✅ 15 findings (4 HIGH) — all fixed, see DECISIONS #11 |
 | Verified in a browser without Firebase config | ✅ local rules, highlights, ledger, send guard |
 | Verified SDK wiring with a fake config | ✅ App Check debug token printed; router chose cloud (no Nano); SDK called `gemini-3.5-flash-lite` generateContent; invalid-key error shown gracefully |
 | Verified with a REAL Firebase project | ❌ Not yet (needs the human's project + debug token) |
@@ -43,3 +44,9 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 - Browser-verified local mode and SDK wiring (fake config). Added `?nano=off` demo switch for showing the cloud fallback honestly.
 - Wrote README, AGENTS.md, docs (architecture, decisions, submission text, demo script, checklist).
 - Created public GitHub repo and pushed.
+
+### 2026-11-28 — Session 1, part 2: code review fixes
+- Ran the code-reviewer agent (read-only). Fixed all 15 findings; added tests first for the pure parts (resolveHeat, threshold floor, cooldown delay, fence escape, 3000-char check, deep freeze, safeStorage).
+- New module `js/storage.js`. `app.js` rewritten around `resolveHeat` + `checkSeq` invalidation.
+- Re-verified in the browser with `?nano=off` + fake config: ONLY_IN_CLOUD call reaches generateContent, invalid-key message is specific, local rules take over.
+- 44/44 tests green. Pushed to GitHub.

@@ -3,9 +3,10 @@
 
 import { AUDIENCES } from './schemas.js';
 
-export const LIMITS = Object.freeze({ checkChars: 1500, rewriteChars: 3000, contextChars: 1500 });
+export const LIMITS = Object.freeze({ checkChars: 3000, rewriteChars: 3000, contextChars: 1500 });
 
-const fence = (text, max) => String(text || '').replace(/"""/g, '"').slice(0, max);
+// Collapse ANY run of 3+ quotes so user or third-party text can never close our """ fence.
+const fence = (text, max) => String(text || '').replace(/"{3,}/g, '"').slice(0, max);
 const audienceOf = (key) => AUDIENCES[key] || AUDIENCES.coworker;
 
 export function buildCheckPrompt(draft, audienceKey) {

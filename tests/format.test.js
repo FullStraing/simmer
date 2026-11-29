@@ -39,6 +39,17 @@ test('check prompt includes audience and fenced draft, neutralises triple quotes
   assert.ok(p.includes('hi " there'));
 });
 
+test('fence cannot be re-created from longer quote runs (prompt-injection guard)', () => {
+  const p = buildRewritePrompt('ok', 'client', 'a """"" b """""" c');
+  const inner = p.split('They are replying to this message:')[1];
+  assert.equal((inner.match(/"""/g) || []).length, 4); // only our own 2 fences + the message's 2 fences
+});
+
+test('check prompt keeps the whole 3000-char draft', () => {
+  const p = buildCheckPrompt(`${'a'.repeat(2900)} END`, 'boss');
+  assert.ok(p.includes(' END'));
+});
+
 test('check prompt truncates long drafts and defaults unknown audience', () => {
   const p = buildCheckPrompt('x'.repeat(LIMITS.checkChars + 500), 'martian');
   assert.ok(p.length < LIMITS.checkChars + 800);

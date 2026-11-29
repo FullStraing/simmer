@@ -3,29 +3,32 @@
 //   1. instant local lexicon score (every keystroke, 0 ms)
 //   2. router decides device | cloud | local and the debounce
 //   3. Firebase AI Logic hybrid call → validated JSON → merged heat → badge with the real inferenceSource
+// AI results are stored with the exact text they were computed for and never applied to other text.
 
 import { scoreLexicon } from './js/lexicon.js';
 import { planCheck, planRewrite } from './js/router.js';
-import { parseCheckResult, parseRewriteResult, mergeHeat } from './js/validate.js';
+import { parseCheckResult, parseRewriteResult, resolveHeat, HOT_THRESHOLD } from './js/validate.js';
 import { friendlyError } from './js/format.js';
 import { detectNano, isConfigured, loadConfig, SIMULATE_NO_NANO } from './js/env.js';
 import { SAMPLES, typeInto } from './js/samples.js';
+import { safeStorage } from './js/storage.js';
 import * as ui from './js/ui.js';
 
 const { els } = ui;
-const HOT_THRESHOLD = 60;
 const GUARD_SECONDS = 10;
 const NANO_POLL_MS = 3000;
+const NANO_POLL_MAX = 200; // ~10 minutes of download polling
 const PRIVATE_KEY = 'simmer.privateMode';
 
 let state = Object.freeze({
   nanoStatus: 'checking',
   online: navigator.onLine,
   configured: false,
-  privateMode: localStorage.getItem(PRIVATE_KEY) === '1',
+  privateMode: safeStorage.get(PRIVATE_KEY) === '1',
   lastCloudAt: 0,
-  lastAi: null,
+  lastAi: null, // { text, result } — result applies ONLY to that exact text
   downloadProgress: 0,
+  rewriting: false,
   stats: Object.freeze({ device: 0, cloud: 0, local: 0, bytes: 0 })
 });
 const setState = (patch) => { state = Object.freeze({ ...state, ...patch }); };
@@ -33,28 +36,15 @@ const bump = (key, bytes = 0) => setState({ stats: Object.freeze({ ...state.stat
 
 let ai = null;
 let checkTimer = null;
-let checkSeq = 0;
+let checkSeq = 0; // bumped on every edit / audience / privacy change; results from older seqs are dropped
 let inFlight = false;
 let recheckQueued = false;
 let cancelTyping = null;
-let nanoPoller = null;
 
 // ---------- Rendering ----------
 
 const draftText = () => els.draft.value;
-
-function currentHeat() {
-  const text = draftText();
-  const lex = scoreLexicon(text);
-  const haystack = text.toLowerCase();
-  const aiFlags = (state.lastAi?.flags || []).filter((f) => haystack.includes(f.phrase.toLowerCase()));
-  const seen = new Set();
-  const flags = [...aiFlags, ...lex.flags].filter((f) => {
-    const k = f.phrase.toLowerCase();
-    return seen.has(k) ? false : (seen.add(k), true);
-  });
-  return { heat: text.trim() ? mergeHeat(state.lastAi, lex) : 0, tone: state.lastAi?.tone || lex.tone, flags, tip: state.lastAi?.tip || '' };
-}
+const currentHeat = () => resolveHeat(state.lastAi, scoreLexicon(draftText()), draftText());
 
 function renderChrome() {
   ui.renderPills({ ...state, simulated: SIMULATE_NO_NANO });
@@ -62,7 +52,7 @@ function renderChrome() {
   ui.renderStats(state.stats);
   const text = draftText();
   const rw = rewritePlan();
-  els.rewriteBtn.disabled = !(state.configured && rw.enabled && text.trim().length >= 12);
+  if (!state.rewriting) els.rewriteBtn.disabled = !(state.configured && rw.enabled && text.trim().length >= 12);
   els.sendBtn.disabled = !text.trim();
   els.rewritePlan.textContent = state.configured ? rw.reason : 'Rewrite needs Firebase AI Logic (see README).';
   els.charCount.textContent = `${text.length} / 3000`;
@@ -78,11 +68,12 @@ function checkPlan(length) {
 
 // ---------- Tone check ----------
 
+/** Invalidate in-flight results (text, audience or privacy changed) and plan the next check. */
 function scheduleCheck() {
+  checkSeq += 1;
   const text = draftText();
   clearTimeout(checkTimer);
-  if (!text.trim()) setState({ lastAi: null });
-  ui.renderHeat({ ...currentHeat(), pending: true });
+  ui.renderHeat({ ...currentHeat(), pending: Boolean(text.trim()) });
   renderChrome();
   if (!text.trim()) {
     ui.renderPath({ source: 'local', reason: 'Every pause in typing is checked. On-device when possible.' });
@@ -92,46 +83,46 @@ function scheduleCheck() {
   ui.renderPath(plan.route === 'local'
     ? { source: 'local', reason: plan.reason }
     : { source: 'pending', reason: `${plan.reason} Waiting for a pause…` });
-  checkTimer = setTimeout(() => runCheck(text, plan), plan.route === 'local' ? 600 : plan.debounceMs);
+  const seq = checkSeq;
+  checkTimer = setTimeout(() => runCheck(text, plan, seq), plan.route === 'local' ? 600 : plan.debounceMs);
 }
 
 function sourceReason(plan, source) {
   if (source === 'device') return 'Gemini Nano on this device: $0, ~instant, the draft never left this computer.';
-  return plan.route === 'cloud' ? plan.reason : 'The SDK fell back to the cloud: the on-device model could not take this request.';
+  if (plan.route !== 'cloud') return 'The SDK fell back to the cloud: the on-device model could not take this request.';
+  return plan.reason.startsWith('Cloud cooldown')
+    ? 'Cloud check after the cooldown (throttled to save quota and keep drafts local where possible).'
+    : plan.reason;
 }
 
-async function runCheck(text, plan) {
-  if (text !== draftText()) return;
-  if (plan.route === 'local') {
-    bump('local');
-    ui.renderHeat(currentHeat());
-    ui.renderPath({ source: 'local', reason: plan.reason });
-    ui.addLogRow({ task: 'tone check', source: 'local', reason: plan.reason });
-    renderChrome();
-    return;
-  }
+function finishLocal(reason) {
+  bump('local');
+  ui.renderHeat(currentHeat());
+  ui.renderPath({ source: 'local', reason });
+  ui.addLogRow({ task: 'tone check', source: 'local', reason });
+}
+
+async function runCheck(text, plan, seq) {
+  if (seq !== checkSeq || text !== draftText()) return;
+  if (plan.route === 'local') { finishLocal(plan.reason); renderChrome(); return; }
   if (inFlight) { recheckQueued = true; return; }
   inFlight = true;
-  const seq = ++checkSeq;
   if (plan.route === 'cloud') setState({ lastCloudAt: Date.now() });
   try {
     const result = await ai.check(text, els.audience.value, { privateMode: state.privateMode, forceCloud: SIMULATE_NO_NANO });
+    if (result.source === 'cloud') setState({ lastCloudAt: Date.now() }); // throttle SDK fallbacks too
     bump(result.source, result.bytesToCloud);
     const parsed = parseCheckResult(result.text, text);
+    const current = seq === checkSeq && text === draftText();
     const reason = parsed ? sourceReason(plan, result.source) : 'Model reply was not valid JSON → kept local rules for this pause.';
-    if (parsed && seq === checkSeq && text === draftText()) setState({ lastAi: parsed });
-    if (text === draftText()) {
-      ui.renderHeat(currentHeat());
-      ui.renderPath({ ...result, reason });
-    }
-    ui.addLogRow({ task: 'tone check', ...result, reason });
+    ui.addLogRow({ task: current ? 'tone check' : 'tone check (superseded)', ...result, reason });
+    if (!current) return;
+    if (parsed) setState({ lastAi: Object.freeze({ text, result: parsed }) });
+    ui.renderHeat(currentHeat());
+    ui.renderPath({ ...result, reason });
   } catch (error) {
     console.error('[simmer] tone check failed', error);
-    const reason = `${friendlyError(error)} Showing local rules.`;
-    bump('local');
-    ui.renderHeat(currentHeat());
-    ui.renderPath({ source: 'local', reason });
-    ui.addLogRow({ task: 'tone check', source: 'local', reason });
+    if (seq === checkSeq) finishLocal(`${friendlyError(error)} Showing local rules.`);
     refreshNano();
   } finally {
     inFlight = false;
@@ -143,9 +134,11 @@ async function runCheck(text, plan) {
 // ---------- Rewrite ----------
 
 async function onRewrite() {
+  if (state.rewriting) return;
   const plan = rewritePlan();
   const text = draftText();
   if (!ai || !plan.enabled || !text.trim()) { ui.toast(plan.reason); return; }
+  setState({ rewriting: true });
   ui.setBusy(els.rewriteBtn, true);
   try {
     const result = await ai.rewrite(text, els.audience.value, els.context.value, { privateMode: state.privateMode });
@@ -161,13 +154,16 @@ async function onRewrite() {
     ui.toast(friendlyError(error), 5000);
     ui.addLogRow({ task: 'rewrite', source: 'local', reason: `Failed: ${friendlyError(error)}` });
   } finally {
+    setState({ rewriting: false });
     ui.setBusy(els.rewriteBtn, false);
     renderChrome();
   }
 }
 
 function useVersion(text) {
+  cancelTyping?.();
   els.draft.value = text;
+  setState({ lastAi: null });
   scheduleCheck();
   els.draft.focus();
   ui.toast('Swapped in. Watch the heat drop.');
@@ -209,45 +205,58 @@ async function copyDraft() {
 
 // ---------- On-device model lifecycle ----------
 
+let nanoPoller = null;
+let nanoPolls = 0;
+
+function stopPolling() {
+  clearInterval(nanoPoller);
+  nanoPoller = null;
+}
+
 async function refreshNano() {
   const nanoStatus = await detectNano();
   setState({ nanoStatus });
   renderChrome();
-  if (nanoStatus === 'available' || nanoStatus === 'unavailable' || nanoStatus === 'unsupported') {
-    clearInterval(nanoPoller);
-    nanoPoller = null;
-  }
+  nanoPolls += 1;
+  if (nanoStatus === 'available' || nanoStatus === 'unavailable' || nanoStatus === 'unsupported' || nanoPolls > NANO_POLL_MAX) stopPolling();
   return nanoStatus;
 }
 
-/** Called from user gestures (Chrome requires user activation to create/download the model). */
-let deviceRequested = false;
-function ensureDevice() {
-  if (deviceRequested || !ai || ['unavailable', 'unsupported'].includes(state.nanoStatus)) return;
-  deviceRequested = true;
-  ai.initDevice((pct) => { setState({ downloadProgress: pct, nanoStatus: pct >= 100 ? state.nanoStatus : 'downloading' }); renderChrome(); })
-    .then(refreshNano)
-    .catch((error) => console.warn('[simmer] device init', error));
-  if (!nanoPoller && state.nanoStatus !== 'available') nanoPoller = setInterval(refreshNano, NANO_POLL_MS);
+/** Explicit opt-in (button click = user activation, required by Chrome). Retries are allowed after a failure. */
+async function enableNano() {
+  if (!ai || ['available', 'unavailable', 'unsupported'].includes(state.nanoStatus)) return;
+  setState({ nanoStatus: 'downloading' });
+  renderChrome();
+  nanoPolls = 0;
+  if (!nanoPoller) nanoPoller = setInterval(refreshNano, NANO_POLL_MS);
+  try {
+    await ai.initDevice((pct) => { setState({ downloadProgress: pct }); renderChrome(); });
+    await refreshNano();
+    if (state.nanoStatus === 'available') ui.toast('Gemini Nano is ready. Checks now run on this device.');
+  } catch (error) {
+    console.error('[simmer] Gemini Nano download failed', error);
+    stopPolling();
+    await refreshNano();
+    ui.toast('Could not download Gemini Nano (disk space or Chrome settings). Cloud fallback stays on.', 5000);
+  }
 }
 
 // ---------- Events ----------
 
 function bindEvents() {
   els.draft.addEventListener('input', scheduleCheck);
-  els.draft.addEventListener('keydown', ensureDevice);
+  els.draft.addEventListener('keydown', () => cancelTyping?.());
   els.audience.addEventListener('change', () => { setState({ lastAi: null }); scheduleCheck(); });
-  els.rewriteBtn.addEventListener('click', () => { ensureDevice(); onRewrite(); });
+  els.rewriteBtn.addEventListener('click', onRewrite);
   els.sendBtn.addEventListener('click', onSend);
-  els.enableNano.addEventListener('click', ensureDevice);
+  els.enableNano.addEventListener('click', enableNano);
   els.privateToggle.addEventListener('change', () => {
     setState({ privateMode: els.privateToggle.checked, lastAi: null });
-    localStorage.setItem(PRIVATE_KEY, state.privateMode ? '1' : '0');
+    safeStorage.set(PRIVATE_KEY, state.privateMode ? '1' : '0');
     ui.toast(state.privateMode ? 'Private mode on: drafts never leave this device.' : 'Private mode off: cloud fallback allowed.');
     scheduleCheck();
   });
   els.samples.forEach((btn) => btn.addEventListener('click', () => {
-    ensureDevice();
     const sample = SAMPLES[btn.dataset.sample];
     if (!sample) return;
     cancelTyping?.();
@@ -274,18 +283,18 @@ async function boot() {
   const conf = await loadConfig();
   if (!conf || !isConfigured(conf.firebaseConfig)) {
     els.setupBanner.hidden = false;
-    renderChrome();
-    return;
+  } else {
+    try {
+      const { createAiClient } = await import('./js/ai.js');
+      ai = createAiClient(conf.firebaseConfig, conf.simmerConfig);
+      setState({ configured: true });
+    } catch (error) {
+      console.error('[simmer] AI client failed to start', error);
+      els.setupBanner.hidden = false;
+      els.setupBanner.textContent = `Firebase AI Logic could not start: ${error.message}. Running on local rules only.`;
+    }
   }
-  try {
-    const { createAiClient } = await import('./js/ai.js');
-    ai = createAiClient(conf.firebaseConfig, conf.simmerConfig);
-    setState({ configured: true });
-  } catch (error) {
-    console.error('[simmer] AI client failed to start', error);
-    els.setupBanner.hidden = false;
-    els.setupBanner.textContent = `Firebase AI Logic could not start: ${error.message}. Running on local rules only.`;
-  }
+  if (draftText().trim()) scheduleCheck(); // text typed before boot finished
   renderChrome();
 }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCheckResult, parseRewriteResult, mergeHeat } from '../js/validate.js';
+import { parseCheckResult, parseRewriteResult, mergeHeat, resolveHeat, HOT_THRESHOLD } from '../js/validate.js';
 
 const draft = 'Per my last email, this is ridiculous.';
 
@@ -58,6 +58,47 @@ test('rewrite garbage returns null', () => {
 test('mergeHeat: AI decides but hard lexicon signals keep a floor', () => {
   assert.equal(mergeHeat(null, { heat: 40 }), 40);
   assert.equal(mergeHeat({ heat: 70 }, { heat: 20 }), 70);
-  assert.equal(mergeHeat({ heat: 10 }, { heat: 90 }), 50);
   assert.equal(mergeHeat({ heat: 10 }, { heat: 30 }), 20);
+});
+
+test('mergeHeat: an underrating model can never pull a clearly hostile draft below the send-guard threshold', () => {
+  assert.ok(mergeHeat({ heat: 5 }, { heat: 80 }) >= HOT_THRESHOLD);
+  assert.ok(mergeHeat({ heat: 0 }, { heat: 70 }) >= HOT_THRESHOLD);
+  assert.ok(mergeHeat({ heat: 10 }, { heat: 100 }) >= HOT_THRESHOLD);
+});
+
+test('resolveHeat applies the AI result only to the exact text it checked', () => {
+  const text = 'Thanks, all good here.';
+  const lex = { heat: 0, tone: 'calm', flags: [] };
+  const ai = { text, result: { heat: 12, tone: 'friendly', flags: [], tip: 'Nice.' } };
+  const fresh = resolveHeat(ai, lex, text);
+  assert.equal(fresh.heat, 12);
+  assert.equal(fresh.tone, 'friendly');
+  assert.equal(fresh.aiFresh, true);
+
+  const edited = 'Thanks, all good here. You are an idiot!!!';
+  const lexHot = { heat: 30, tone: 'angry', flags: [{ phrase: 'idiot', why: 'x' }] };
+  const stale = resolveHeat(ai, lexHot, edited);
+  assert.equal(stale.heat, 30);
+  assert.equal(stale.tone, 'angry');
+  assert.equal(stale.aiFresh, false);
+  assert.equal(stale.tip, '');
+});
+
+test('resolveHeat merges AI and lexicon flags without duplicates and handles empty text', () => {
+  const text = 'This is ridiculous';
+  const lex = { heat: 20, tone: 'angry', flags: [{ phrase: 'ridiculous', why: 'lex' }] };
+  const ai = { text, result: { heat: 40, tone: 'frustrated', flags: [{ phrase: 'Ridiculous', why: 'ai' }], tip: '' } };
+  assert.equal(resolveHeat(ai, lex, text).flags.length, 1);
+  assert.equal(resolveHeat(ai, lex, '   ').heat, 0);
+  assert.equal(resolveHeat(null, lex, text).heat, 20);
+});
+
+test('parsed results are deeply frozen', () => {
+  const r = parseCheckResult(JSON.stringify({ heat: 50, tone: 'angry', flags: [{ phrase: 'ridiculous', why: 'x' }], tip: '' }), draft);
+  assert.ok(Object.isFrozen(r.flags));
+  assert.ok(Object.isFrozen(r.flags[0]));
+  const w = parseRewriteResult(JSON.stringify({ intent: 'x', versions: [{ style: 'warm', text: 'hi' }] }));
+  assert.ok(Object.isFrozen(w.versions));
+  assert.ok(Object.isFrozen(w.versions[0]));
 });

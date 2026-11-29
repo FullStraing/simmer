@@ -60,7 +60,8 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 | `js/prompts.js` | Pure: prompt builders + byte counter for the "sent to cloud" ledger. |
 | `js/schemas.js` | Pure: JSON schemas shared by on-device `responseConstraint` and cloud `responseSchema`. |
 | `js/format.js` | Pure: heat levels, highlight segmentation, friendly error messages. |
-| `js/env.js` | Nano availability probe, config loader (no Firebase import → app boots offline). |
+| `js/env.js` | Nano availability probe, config loader, `?nano=off` demo switch (no Firebase import → app boots offline). |
+| `js/storage.js` | `safeStorage`: localStorage that never throws (only the private-mode toggle is stored). |
 | `js/ui.js` | DOM rendering (textContent only). |
 | `js/samples.js` | Demo drafts + typing animation. |
 | `tests/*.test.js` | Unit tests for every pure module. |
@@ -76,8 +77,10 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 4. **Model output is untrusted**: always go through `validate.js` (clamp, enum check, flags must literally appear in the draft).
 5. **Drafts are never persisted** (no localStorage/Firestore for message text). Only the private-mode toggle is stored.
 6. **No secrets in git.** `firebase-config.js` stays gitignored. Never commit App Check debug tokens.
-7. `initializeDeviceModel()` is only called from a user gesture (Chrome user-activation rule).
+7. `initializeDeviceModel()` is only called from the explicit **Enable on-device AI** click (user activation + no silent multi-GB download). Failures reset so the user can retry.
 8. Badges show the **real** `inferenceSource`, never the planned route.
+9. AI results are stored as `{ text, result }` and applied **only to that exact text** (`validate.resolveHeat`). Edits, audience or privacy changes bump `checkSeq`, so superseded results are logged but never shown.
+10. The send guard threshold (`HOT_THRESHOLD = 60`) cannot be undercut by the model when the lexicon says the draft is clearly hostile (lexicon ≥ 70).
 
 ## 6. Conventions
 

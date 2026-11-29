@@ -43,7 +43,10 @@ SDK behaviour verified by reading the 13.4.0 bundle:
 
 - One in-flight check at a time; newer drafts set `recheckQueued` and run after.
 - `checkSeq` + "draft unchanged" guard prevent stale AI results from overwriting newer text.
-- Cloud checks: min 6 s apart (`CHECK_TIMING.cloudMinIntervalMs`), lexicon covers the gap.
+- Cloud checks: min 6 s apart (`CHECK_TIMING.cloudMinIntervalMs`). Inside the cooldown the check is *delayed*, not dropped, so the final draft is always AI-checked; the lexicon covers the gap.
+- `lastCloudAt` is also set when the SDK itself falls back to the cloud, so fallbacks are throttled too.
+- `checkSeq` is bumped on every edit / audience change / privacy toggle; a result is shown only if its seq is current AND the draft text is unchanged (`resolveHeat`).
+- Only one rewrite can run at a time (`state.rewriting`).
 
 ## Privacy model
 

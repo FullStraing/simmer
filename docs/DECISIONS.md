@@ -12,3 +12,6 @@ Newest last. Format: date — decision — why — alternatives rejected.
 8. **2026-11-28 — `firebase-config.js` gitignored, example committed.** Rules forbid production keys in the repo; also keeps App Check debug tokens out of git.
 9. **2026-11-28 — Apache-2.0 license.** Preferred by the hackathon rules.
 10. **2026-11-28 — Send = copy to clipboard.** No real messaging integration in one day; the "hold on 10 s" guard demonstrates the product moment without touching any external service.
+11. **2026-11-28 — Code review fixes (15 findings, 4 HIGH).** Heat floor tied to the send-guard threshold; AI results bound to the exact text; cooldown delays instead of skipping; Nano download only via explicit button with retry; single rewrite at a time; SDK cloud fallbacks throttled; prompt fence collapses any 3+ quote run; full 3000-char drafts checked; debug token never used off-localhost; safe localStorage; deep-frozen model output.
+12. **2026-11-28 — Not using `useLimitedUseAppCheckTokens`.** Supported by SDK 13.4.0 and adds replay protection, but fetches a fresh token per request (extra latency + App Check quota) right before the deadline. Revisit after judging.
+13. **2026-11-28 — `?nano=off` demo switch uses an `ONLY_IN_CLOUD` model.** Lets the video show the cloud fallback honestly on a machine that has Nano; the badge still reads the real `inferenceSource`.
