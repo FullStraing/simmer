@@ -28,7 +28,7 @@ user-triggered heavy **rewrite** where quality matters. Every request shows a ba
 |---|---|---|---|
 | Tone check (default) | `PREFER_ON_DEVICE` | `gemini-3.5-flash-lite` | Frequent → Nano; cloud fallback throttled to 1 call / 6 s |
 | Tone check (Private mode) | `ONLY_ON_DEVICE` | — | Draft must never leave the device; no Nano → local rules |
-| Rewrite "Cool it down" | `PREFER_IN_CLOUD` | `gemini-3.5-flash` | Rare + quality-critical → cloud; SDK falls back to Nano when offline |
+| Rewrite "Cool it down" | `PREFER_IN_CLOUD` | `gemini-3.5-flash-lite` (configurable) | Rare + quality-critical → cloud; SDK falls back to Nano when offline |
 | Rewrite (Private mode) | `ONLY_ON_DEVICE` | — | Same privacy promise |
 | Every keystroke | none (deterministic lexicon) | — | 0 ms floor; works offline and without Firebase |
 

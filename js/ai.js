@@ -35,16 +35,25 @@ function setUpAppCheck(app, cfg) {
   });
 }
 
+/** Low thinking keeps cloud latency demo-friendly. '' disables the override (model default). */
+const thinking = (level) => (level ? { thinkingConfig: { thinkingLevel: level } } : {});
+
 function buildModels(ai, cfg) {
   const checkDevice = { createOptions: ON_DEVICE_IO, promptOptions: { responseConstraint: CHECK_SCHEMA } };
   const checkCloud = {
     model: cfg.checkModel,
-    generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: CHECK_SCHEMA }
+    generationConfig: {
+      temperature: 0.2, responseMimeType: 'application/json', responseSchema: CHECK_SCHEMA,
+      ...thinking(cfg.checkThinking)
+    }
   };
   const rewriteDevice = { createOptions: ON_DEVICE_IO, promptOptions: { responseConstraint: REWRITE_SCHEMA } };
   const rewriteCloud = {
     model: cfg.rewriteModel,
-    generationConfig: { temperature: 0.7, responseMimeType: 'application/json', responseSchema: REWRITE_SCHEMA }
+    generationConfig: {
+      temperature: 0.7, responseMimeType: 'application/json', responseSchema: REWRITE_SCHEMA,
+      ...thinking(cfg.rewriteThinking)
+    }
   };
   return Object.freeze({
     checkHybrid: getGenerativeModel(ai, { mode: InferenceMode.PREFER_ON_DEVICE, onDeviceParams: checkDevice, inCloudParams: checkCloud }),
@@ -81,7 +90,11 @@ async function run(model, prompt, timeoutMs, cloudModelName) {
  * @param {object} simmerConfig
  */
 export function createAiClient(firebaseConfig, simmerConfig) {
-  const cfg = Object.freeze({ checkModel: 'gemini-3.5-flash-lite', rewriteModel: 'gemini-3.5-flash', ...simmerConfig });
+  const cfg = Object.freeze({
+    checkModel: 'gemini-3.5-flash-lite', rewriteModel: 'gemini-3.5-flash-lite',
+    checkThinking: 'MINIMAL', rewriteThinking: 'LOW',
+    ...simmerConfig
+  });
   let app;
   try {
     app = initializeApp(firebaseConfig);

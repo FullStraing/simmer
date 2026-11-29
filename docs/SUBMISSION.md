@@ -29,7 +29,7 @@ All inference goes through **Firebase AI Logic** (`firebase/ai`, JS SDK 13.4.0, 
 | Task | Mode | On-device | Cloud | Why |
 |---|---|---|---|---|
 | Tone check on every typing pause | `PREFER_ON_DEVICE` | Gemini Nano (Chrome Prompt API) with a JSON-schema `responseConstraint` | `gemini-3.5-flash-lite` with `responseSchema`, throttled to 1 call / 6 s | Frequent + private → on-device; free, ~instant |
-| "Cool it down" rewrite | `PREFER_IN_CLOUD` | Fallback when offline | `gemini-3.5-flash` | Rare + quality-critical → cloud |
+| "Cool it down" rewrite | `PREFER_IN_CLOUD` | Fallback when offline | `gemini-3.5-flash-lite` (~1.4 s) | Rare + quality-critical → cloud |
 | Private mode (both tasks) | `ONLY_ON_DEVICE` | Gemini Nano | never | Drafts never leave the device |
 
 - `initializeDeviceModel()` runs on an explicit **Enable on-device AI** click (Chrome's user-activation rule, and no surprise multi-GB download) and shows download progress.

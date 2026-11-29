@@ -33,6 +33,7 @@ export function buildRewritePrompt(draft, audienceKey, context) {
     `Rewrite the message below so it is safe to send to ${audienceOf(audienceKey)}.`,
     "Keep the writer's real goal, every fact, name, number and deadline. Do not invent facts.",
     'Remove hostility, sarcasm, blame and passive aggression. Stay honest and firm where needed.',
+    'Every version must read as calm and respectful to the recipient (no "as I said", "just following up", "per my last email").',
     'Return intent (what the writer actually wants, one sentence) and exactly 3 versions:',
     '- style "direct": clear and firm',
     '- style "warm": kind, relationship-first',

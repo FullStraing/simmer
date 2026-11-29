@@ -16,8 +16,13 @@ export const firebaseConfig = {
 export const simmerConfig = {
   // Cloud model for the throttled tone-check fallback (cheap + fast).
   checkModel: 'gemini-3.5-flash-lite',
-  // Cloud model for the heavy "Cool it down" rewrite (better quality).
-  rewriteModel: 'gemini-3.5-flash',
+  // Cloud model for the "Cool it down" rewrite. flash-lite answered in ~1.4 s in testing;
+  // 'gemini-3.5-flash' is stronger but took 19-26 s on the free tier (too slow for a live demo).
+  rewriteModel: 'gemini-3.5-flash-lite',
+  // Cloud "thinking" level: 'MINIMAL' | 'LOW' | 'MEDIUM' | 'HIGH', or '' for the model default.
+  // Low levels keep the demo fast; raise rewriteThinking if rewrites feel shallow.
+  checkThinking: 'MINIMAL',
+  rewriteThinking: 'LOW',
 
   // App Check.
   // On localhost the debug provider is used automatically: open DevTools, copy the
