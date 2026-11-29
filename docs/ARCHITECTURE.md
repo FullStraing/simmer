@@ -53,3 +53,36 @@ SDK behaviour verified by reading the 13.4.0 bundle:
 - Drafts are never stored. Only `simmer.privateMode` is in localStorage.
 - Private mode: no draft ever goes to the cloud (ONLY_ON_DEVICE or local rules).
 - Ledger shows bytes sent to the cloud (prompt UTF-8 length) for every cloud call.
+
+## Chrome extension (MV3)
+
+```
+ Gmail / Slack / LinkedIn / Discord / Outlook page
+ ┌──────────────────────────────────────────────┐
+ │ content.js → import(content/main.js)          │  every keystroke: core/lexicon.js (0 ms)
+ │   editor.js  read/write editor text           │  pause (700 ms): runtime.sendMessage('simmer:check')
+ │   view.js    shadow-DOM pill + card           │  Enter / Cmd+Enter / Send click: guard if heat ≥ 60
+ └───────────────┬──────────────────────────────┘
+                 │ chrome.runtime messages
+ ┌───────────────▼──────────────────────────────┐
+ │ background.js (service worker)               │  settings + ledger in chrome.storage.local
+ │   ensureOffscreen() → forward {target:'offscreen'}                │
+ └───────────────┬──────────────────────────────┘
+ ┌───────────────▼──────────────────────────────┐
+ │ offscreen.html / offscreen.js (document!)     │  lib/policy.js: consent, private mode,
+ │   core/ai.js → vendor/firebase-*.js           │  Remote Config kill switch, cooldown → "defer"
+ │   Firebase AI Logic · App Check · Remote Config│  Gemini Nano via window.LanguageModel
+ └──────────────────────────────────────────────┘
+```
+
+- Why offscreen: the SDK passes `window` to its Chrome adapter (`chromeAdapterFactory(mode, window, …)`); in a
+  service worker `window` is undefined, so on-device inference would silently never happen.
+- Why vendored SDK: MV3 forbids remote code. `scripts/sync-extension.mjs` rewrites gstatic imports to `../vendor/`.
+- App Check in the extension: debug token from `extension/firebase-config.js` + no-op `CustomProvider` (the reCAPTCHA
+  provider would inject a remote script on initialize).
+- Replace: `execCommand('insertText')` → synthetic `paste` with `DataTransfer` → clipboard; each step verified.
+- Guard: capture-phase listeners on `window` (`keydown`, `pointerdown/mousedown/mouseup/click` on the site's Send
+  button selector from `sites.js`). "Send anyway" sets a 20 s one-shot bypass; synthetic sends are never dispatched
+  (sites ignore untrusted events), the user presses Send again.
+- Onboarding (`pages/welcome.html`) runs the same `content/main.js` on a demo textarea, so "try it here" exercises
+  the real code path.

@@ -1,102 +1,87 @@
-# 🫖 Simmer
+<p align="center"><img src="assets/icon.svg" width="96" alt="Simmer" /></p>
+
+# Simmer
 
 **Simmer warns you, privately on your device, before you send a message you'll regret.**
 
-Type a Slack message, an email to your manager or a reply to a customer. Simmer reads it *while you type*
-and shows how it will land: a 0–100 "heat" score, the tone, and the exact phrases that will hurt.
-One click on **Cool it down** gives you three calmer versions that still say what you mean.
+A Chrome extension and web app that read your message **while you type** in Gmail, Slack, LinkedIn, Discord and
+Outlook. You get a heat score (0–100), the tone, and the exact phrases that will hurt. One click on **Cool it down**
+gives three calmer versions that keep what you mean, and **Replace** swaps one into the editor. If you try to send
+something that's boiling, Simmer holds the send for a few seconds.
 
 Built for **#BuildHybridAI 2026** with **Firebase AI Logic hybrid inference** (Web / Chrome).
+
+| Heat card in the page | Three cooler versions | Send guard |
+|---|---|---|
+| ![](docs/screenshots/2-heat-card.png) | ![](docs/screenshots/3-rewrites.png) | ![](docs/screenshots/4-send-guard.png) |
 
 ## Why hybrid is the product, not a checkbox
 
 | | On-device · Gemini Nano | Cloud · Gemini |
 |---|---|---|
-| Job | Tone check on **every pause in typing** | **Cool it down** rewrite (3 versions + your real intent) |
+| Job | Tone check on **every pause in typing** | **Cool it down** (3 versions + your real intent) |
 | Frequency | Hundreds of times a day | A few times a day, only when you click |
-| Why there | $0, ~instant, the draft never leaves your laptop | Quality matters; a small model is weaker at rewriting while keeping intent |
-| Mode | `InferenceMode.PREFER_ON_DEVICE` | `InferenceMode.PREFER_IN_CLOUD` |
-| Fallback | No Nano → cloud `gemini-3.5-flash-lite`, throttled to 1 check / 6 s | Offline → SDK falls back to Nano |
+| Why there | $0, no network, the draft never leaves your computer | Rewriting while keeping intent is where a bigger model wins |
+| Firebase AI Logic mode | `PREFER_ON_DEVICE` (`ONLY_ON_DEVICE` in Private mode) | `PREFER_IN_CLOUD` (falls back to Nano offline) |
+| Without Nano | Cloud check **only with your consent**, throttled to 1 call / 6 s | same |
 
-- **Private mode** switches both tasks to `ONLY_ON_DEVICE`: your draft never leaves the device, ever. No Nano → instant local rules only.
-- **Every request shows a badge** with the real `response.inferenceSource` (ON-DEVICE / CLOUD / LOCAL RULES) and *why* it ran there.
-- **Routing ledger**: on-device checks, cloud calls, and the exact bytes sent to the cloud.
-- **Send guard**: if the heat is ≥ 60, Send waits 10 seconds and offers "Cool it down" instead.
-- **Works with no AI at all**: a deterministic lexicon scores every keystroke in 0 ms (offline, before Nano downloads, or without Firebase).
+- **Every request shows where it ran and why**: a badge with the real `response.inferenceSource` (ON-DEVICE / CLOUD / LOCAL) and a reason.
+- **Routing ledger**: on-device checks ($0), cloud calls, and the exact bytes sent to the cloud.
+- **Private mode**: nothing ever goes to the cloud, not even rewrites.
+- **Works without any AI**: a deterministic lexicon scores every keystroke in 0 ms (offline, before Nano downloads, no config).
+- **Operator cost lever**: Firebase **Remote Config** swaps cloud models or pauses cloud checks without a deploy.
+- **One hybrid core, three surfaces**: the same `js/` modules (router, lexicon, validation, prompts, Firebase client) run the Chrome extension, the web app, and the installable PWA on phones (where it falls back to the cloud).
 
 ## Firebase used
 
-- **Firebase AI Logic** (`firebase/ai`, SDK 13.4.0): `getAI` + `GoogleAIBackend`, `getGenerativeModel` with `mode`, `onDeviceParams` (`responseConstraint` JSON schema) and `inCloudParams` (`responseSchema`), `initializeDeviceModel`, `generateContent`, `response.inferenceSource`. See [`js/ai.js`](js/ai.js).
-- **Firebase App Check**: debug provider on localhost, reCAPTCHA v3 on hosted pages.
-- **Firebase Hosting** (optional deploy, `firebase.json`).
+| Product | How |
+|---|---|
+| **Firebase AI Logic** (JS SDK 13.4.0) | `getAI` + `GoogleAIBackend`, 5 `getGenerativeModel` instances with `mode`, `onDeviceParams.promptOptions.responseConstraint` (JSON schema) and `inCloudParams.generationConfig.responseSchema` + `thinkingConfig`, `initializeDeviceModel`, `generateContent`, `response.inferenceSource`. See [`js/ai.js`](js/ai.js). |
+| **App Check** | Web: debug provider on localhost, reCAPTCHA v3 when hosted. Extension: registered debug token (reCAPTCHA can't attest `chrome-extension://`), no remote scripts. Token is warmed up at start. |
+| **Remote Config** | `check_model`, `rewrite_model`, `cloud_checks_enabled` ([`remoteconfig.template.json`](remoteconfig.template.json)). |
+| **Hosting** | `firebase deploy --only hosting` serves the web app + PWA. |
+
+## Chrome extension
+
+### Install (Load unpacked)
+1. Get the code: `git clone https://github.com/FullStraing/simmer` (or download a release zip and unzip it).
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, choose the `extension/` folder.
+3. The **Welcome** page opens: set up Gemini Nano (one click) and choose whether cloud checks are allowed.
+4. Open Gmail, Slack, LinkedIn, Discord or Outlook and start typing. Or try it right on the Welcome page.
+
+Without `extension/firebase-config.js` the extension runs on local rules only (still useful, no AI).
+To enable AI: follow **Setup** below, then `npm run sync` copies your config into `extension/`.
+
+### How it is built
+- **Content script** (`extension/content/`): finds the focused editor, scores every keystroke locally, shows a shadow-DOM pill + card, guards **Enter / Cmd+Enter / the site's Send button**, and inserts rewrites through the editor's own input pipeline (`insertText` → synthetic paste → clipboard fallback).
+- **Service worker** (`background.js`): routing, settings, ledger. No AI there: the Firebase SDK reaches Gemini Nano through `window`, which service workers don't have.
+- **Offscreen document** (`offscreen.js`): the AI engine. Firebase AI Logic + App Check + Remote Config, all vendored locally (MV3 forbids remote code).
+- **No bundler**: `scripts/sync-extension.mjs` copies the shared `js/` modules and vendors the Firebase SDK; a test fails if they drift.
 
 ## Setup (≈15 minutes)
 
-### 1. Create the Firebase project
-1. Open https://console.firebase.google.com → **Create a project** (Google Analytics not needed).
-2. **Project settings → General → Your apps → Add app → Web (`</>`)**. Register it (no Hosting needed yet). Keep the `firebaseConfig` object it shows.
-
-### 2. Enable Firebase AI Logic
-1. In the console: **AI Services → AI Logic → Get started**.
-2. Choose **Gemini Developer API** (free tier, no billing needed).
-3. Finish the guided setup. It enables the required APIs and **enforces App Check** for AI Logic.
-
-### 3. Register App Check
-1. Create a **reCAPTCHA v3** key at https://www.google.com/recaptcha/admin/create — domains: `localhost` and later your hosting domain (e.g. `your-project.web.app`).
-2. Firebase console → **Security → App Check → Apps** → your web app → **reCAPTCHA** → paste the **secret** key → Save.
-
-### 4. Paste your config
-```bash
-cp firebase-config.example.js firebase-config.js
-```
-Edit `firebase-config.js`: paste your `firebaseConfig` values and the reCAPTCHA **site** key into `simmerConfig.recaptchaSiteKey`.
-`firebase-config.js` is gitignored.
-
-### 5. Turn on Gemini Nano in Chrome (desktop Chrome 139+)
-1. Open `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → **Enabled** → Relaunch.
-2. Optional: DevTools console → `await LanguageModel.availability()` should be `available`, `downloadable` or `downloading`.
-   If `downloadable`, Simmer shows **Enable on-device AI** and downloads it with a progress bar (several GB, one time).
-
-### 6. Run locally
-```bash
-npm start            # serves http://localhost:5173 (uses npx http-server)
-# or: python3 -m http.server 5173
-```
-Open http://localhost:5173 in Chrome.
-
-### 7. Register the App Check debug token (once per browser)
-1. DevTools → Console: copy the line `Firebase App Check debug token: xxxxxxxx-…`.
-2. Firebase console → **App Check → Apps** → your app → ⋮ → **Manage debug tokens** → **Add** → paste → Save.
-3. Reload. Click **😤 Slack rant**: the badge shows **ON-DEVICE · GEMINI NANO** (or **CLOUD** if Nano is unavailable).
-
-### Try every path
-| Want to see | Do this |
-|---|---|
-| On-device check | Chrome with Nano ready → type or click a sample |
-| Cloud fallback | Open `http://localhost:5173/?nano=off` (simulates a device without Nano; checks use `ONLY_IN_CLOUD`) |
-| Cloud rewrite | Click **❄️ Cool it down** |
-| Private mode | Toggle **Private mode** → only Nano or local rules, the ledger's "sent to cloud" stops growing |
-| Offline | DevTools → Network → Offline → Nano checks and local rules keep working; rewrite falls back to Nano |
-
-## Deploy (optional, recommended for judges)
-```bash
-npm i -g firebase-tools
-firebase login
-firebase use --add            # pick your project
-firebase deploy --only hosting
-```
-Add the hosting domain to your reCAPTCHA key. Hosted pages use reCAPTCHA v3, not the debug provider.
+1. **Firebase project**: https://console.firebase.google.com → Create project → add a **Web app** (or `firebase projects:create` + `firebase apps:create web`).
+2. **AI Logic**: console → AI Services → AI Logic → Get started → **Gemini Developer API** (or `firebase init ailogic`).
+3. **Config**: `cp firebase-config.example.js firebase-config.js` and paste your `firebaseConfig` (`firebase apps:sdkconfig WEB <appId>`).
+4. **App Check debug token** (localhost + extension): `firebase appcheck:debugtokens:create <uuid> --app <appId>`, put the UUID into `simmerConfig.appCheckDebugToken`.
+5. **Remote Config** (optional): `firebase deploy --only remoteconfig`.
+6. **Extension**: `npm run sync` (copies config + shared modules into `extension/`), then Load unpacked.
+7. **Gemini Nano** (desktop Chrome 139+): `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → Enabled → Relaunch, then click **Enable on-device AI** (Welcome page or web app). ~22 GB free disk needed.
+8. **Web app**: `npm start` → http://localhost:5173. Add `?nano=off` to simulate a device without Nano (honest: it uses an `ONLY_IN_CLOUD` model).
+9. **Hosting** (for judges): create a reCAPTCHA v3 key for your domain, register it in App Check, put the site key in `simmerConfig.recaptchaSiteKey`, then `firebase deploy --only hosting`.
 
 ## Tests
 ```bash
-npm test          # 44 unit tests, node --test, zero dependencies
-npm run coverage  # ~99% line coverage of the pure modules (router, lexicon, validation, prompts, format)
+npm test          # 63 unit tests (node --test, zero deps): router, lexicon, validation, prompts, policy, sites, sync
+npm run e2e       # 7 Playwright tests of the real extension in Chromium (pill, card, guard, contenteditable)
+npm run e2e:cloud # + 1 test against the real Firebase project (check → Cool it down → Replace → heat drops)
 ```
 
 ## Project docs
-- [AGENTS.md](AGENTS.md) — handoff guide for AI agents and contributors (start here)
+- [AGENTS.md](AGENTS.md): handoff guide for AI agents and contributors (start here)
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DECISIONS.md](docs/DECISIONS.md) · [docs/PROGRESS.md](docs/PROGRESS.md)
 - [docs/SUBMISSION.md](docs/SUBMISSION.md) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [docs/CHECKLIST.md](docs/CHECKLIST.md)
 
 ## License
-[Apache-2.0](LICENSE). Built during the #BuildHybridAI 2026 submission period (Nov 2026) with the help of an AI coding assistant (Claude Code).
+[Apache-2.0](LICENSE). Built during the #BuildHybridAI 2026 submission period (Nov 28–30, 2026) with an AI coding
+assistant (Claude Code). The Firebase JS SDK (Apache-2.0) is vendored in `extension/vendor/`.

@@ -3,29 +3,28 @@
 Append a new entry at the bottom of "Session log" after every work session. Keep "Current status" and
 "Next steps" up to date — they are what the next agent reads first.
 
-## Current status (2026-11-28)
+## Current status (2026-11-28, late)
 
 | Area | State |
 |---|---|
-| Idea + pitch | ✅ Done (`docs/IDEAS.md`) |
-| App code (UI, router, lexicon, Firebase AI Logic hybrid, App Check) | ✅ Done |
-| Unit tests | ✅ 44 tests passing, ~99% line coverage of pure modules |
-| Code review (code-reviewer agent) | ✅ 15 findings (4 HIGH) — all fixed, see DECISIONS #11 |
-| Verified in a browser without Firebase config | ✅ local rules, highlights, ledger, send guard |
-| Verified SDK wiring with a fake config | ✅ App Check debug token printed; router chose cloud (no Nano); SDK called `gemini-3.5-flash-lite` generateContent; invalid-key error shown gracefully |
-| Verified with a REAL Firebase project | ✅ Project `simmer-hybrid-2fdgf`: cloud tone check (~1.2 s), rewrite (~1.4 s), Use this (heat 85→15), cooldown-delayed check — all via `?nano=off` on localhost |
-| Verified on-device Nano path | ❌ Not yet (the agent's browser had no Nano) |
-| Hosting | ❌ Not deployed |
-| Video / Devpost form | ❌ Human tasks (`docs/CHECKLIST.md`) |
+| Web app (hybrid, App Check, Remote Config, PWA) | ✅ Done; cloud path verified on real project |
+| Chrome extension (5 sites, pill, card, rewrite+Replace, guard, consent, private mode, popup, onboarding) | ✅ Done |
+| Unit tests | ✅ 63 passing |
+| Extension e2e (Playwright, real Chromium) | ✅ 7/7 local + 1/1 real Firebase (check → Cool it down → Replace → heat < 60) |
+| Firebase project `simmer-hybrid-2fdgf` | ✅ AI Logic, App Check debug token, Remote Config template deployed |
+| Measured latency (cloud) | check `gemini-3.5-flash-lite` ~1.0–1.3 s warm (10–12 s cold before App Check warm-up; warm-up effect NOT re-measured); rewrite ~1.25–1.4 s |
+| On-device Nano path | ❌ NOT verified yet (user's Chrome has Nano "ready"; needs CHECKLIST A) |
+| Real Gmail / Slack / LinkedIn | ❌ NOT verified by hand (selectors + insertion untested on live sites) |
+| Hosting, video, Devpost form | ❌ Human tasks (`docs/CHECKLIST.md`) |
 
 ## Next steps (priority order)
 
-1. Human: in your own desktop Chrome enable the Nano flag, run `npm start`, click **Enable on-device AI**, and confirm the ON-DEVICE badge (never verified yet).
-2. Human: register App Check with reCAPTCHA v3 (needed only for the hosted URL), then deploy (CHECKLIST C).
-3. If Nano returns weak/invalid JSON often: shorten the check prompt in `js/prompts.js`, or lower `flags` to 3. Watch the ledger reason "Model reply was not valid JSON".
-4. Deploy to Firebase Hosting; put the URL in README + Devpost.
-5. Record video (`docs/DEMO_SCRIPT.md`), submit (`docs/SUBMISSION.md`).
-6. Nice-to-have only if time remains: Remote Config for thresholds/model names; Playwright E2E for the local-rules path; Chrome extension.
+1. Human: CHECKLIST A (Nano ON-DEVICE badge in the extension + web app) and B (live Slack/Gmail/LinkedIn).
+2. Agent: fix whatever A/B reveal (site selectors in `extension/content/sites.js`, insertion paths in `editor.js`).
+3. Human: CHECKLIST C (reCAPTCHA key) → agent or human deploys hosting.
+4. Decide D (judges zip with token or not) → `gh release create`.
+5. Video (`docs/DEMO_SCRIPT.md`) + Devpost form (`docs/SUBMISSION.md`).
+6. Run the product-lead agent for a final audit before submitting.
 
 ## Known issues / risks
 
@@ -63,3 +62,9 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 - User's Chrome reported `downloading` after a restart (download started before relaunch). The app showed an empty progress bar and would never notice completion.
 - Fix: poll Nano status from boot while `downloading`/`downloadable`; banner shows a **Show progress** button (click → `initializeDeviceModel` attaches a monitor; SDK calls `create()` for DOWNLOADING too); toast + re-check when Nano becomes ready.
 - Tip for humans: `chrome://on-device-internals` shows model download status; Chrome needs ~22 GB free disk.
+
+### 2026-11-28 — Session 2: Chrome extension + product polish
+- Product-lead agent (`.claude/agents/simmer-product-lead.md`) set the bar: extension in real sites, consent-first onboarding, guard, Replace; cut order documented in DECISIONS #16.
+- Built the MV3 extension (offscreen AI engine, vendored SDK, shadow-DOM UI, guard, Replace, popup, welcome), Remote Config, PWA, icons, screenshots, pack script.
+- Playwright e2e found and fixed: nested array children in card render, card positioned off-screen, Esc not closing; screenshot review fixed rewrites/guard scroll, duplicate phrases, popup copy.
+- App Check: switched debug-token mode to a no-op CustomProvider (ReCaptchaV3Provider injects a remote script on init). Added token warm-up.

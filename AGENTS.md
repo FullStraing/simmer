@@ -7,6 +7,11 @@ Then read `docs/PROGRESS.md` (session log + current status) before changing anyt
 
 **Simmer** — *"Simmer warns you, privately on your device, before you send a message you'll regret."*
 
+Two surfaces on one shared core: a **Chrome MV3 extension** (Gmail, Slack, LinkedIn, Discord, Outlook — the main
+product) and a **web app / PWA** (zero-install demo for judges, works on phones via cloud fallback).
+Firebase project: **`simmer-hybrid-2fdgf`** (web app "Simmer Web"). Target prize: **Best Web/Chrome** + Grand Prize contention.
+A product-lead agent is defined in `.claude/agents/simmer-product-lead.md` — run it before and after each milestone.
+
 Entry for the **#BuildHybridAI 2026** hackathon (Devpost, Firebase/Google).
 - Hackathon page: https://firebasehybridaihackathon.devpost.com/
 - **Deadline: Mon Nov 30 2026, 2:00 PM Pacific Time.** Judging Dec 10–16.
@@ -31,6 +36,10 @@ user-triggered heavy **rewrite** where quality matters. Every request shows a ba
 | Rewrite "Cool it down" | `PREFER_IN_CLOUD` | `gemini-3.5-flash-lite` (configurable) | Rare + quality-critical → cloud; SDK falls back to Nano when offline |
 | Rewrite (Private mode) | `ONLY_ON_DEVICE` | — | Same privacy promise |
 | Every keystroke | none (deterministic lexicon) | — | 0 ms floor; works offline and without Firebase |
+| `?nano=off` demo (web) | `ONLY_IN_CLOUD` | `gemini-3.5-flash-lite` | Shows the cloud fallback honestly on a machine that has Nano |
+
+Extension-only rule: automatic cloud checks need **explicit consent** (`cloudConsent`, off by default). Remote Config
+`cloud_checks_enabled=false` pauses them for everyone (operator kill switch).
 
 ## 3. Run it
 
@@ -39,8 +48,15 @@ cp firebase-config.example.js firebase-config.js   # then paste real values (see
 npm start                                          # static server on http://localhost:5173
 npm test                                           # unit tests (node --test, no deps)
 npm run coverage                                   # coverage report
+npm run sync                                       # js/* → extension/core/*, config → extension/ (run after editing js/)
+npm run sync:vendor                                # also re-download the Firebase SDK into extension/vendor/
+npm run e2e                                        # Playwright: real extension in Chromium (local-rules path)
+npm run e2e:cloud                                  # + real Firebase test (needs extension/firebase-config.js)
+npm run screenshots                                # regenerate docs/screenshots from the real extension
+npm run pack                                       # dist/ zip without config;  npm run pack:judges = WITH debug token
 ```
-No build step. Firebase JS SDK **13.4.0** is imported from `https://www.gstatic.com/firebasejs/13.4.0/…`.
+No build step for the web app. Firebase JS SDK **13.4.0** is imported from `https://www.gstatic.com/firebasejs/13.4.0/…`.
+The extension cannot load remote code (MV3), so it uses vendored copies; **never edit `extension/core/*` by hand**.
 Without `firebase-config.js` the app still runs on local rules and shows a setup banner.
 
 Note for agents in the Claude desktop app: a preview server started from `~/Desktop` may hang on macOS
@@ -53,7 +69,8 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 | `index.html` | Markup only. Loads `app.js` as an ES module. |
 | `styles.css` | All styling. Light theme, CSS variables at top. |
 | `app.js` | Controller: state, debounce/in-flight logic, events, boot. |
-| `js/ai.js` | **The only file that imports Firebase.** App Check + 4 GenerativeModel instances + `check()`/`rewrite()`/`initDevice()`. |
+| `js/ai.js` | **The only file that imports Firebase.** App Check (+ token warm-up), Remote Config, 5 GenerativeModel instances, `check()`/`rewrite()`/`initDevice()`. `createAiClient` is **async**. |
+| `js/remote-settings.js` | Pure: parse Remote Config values (model names, kill switch). |
 | `js/router.js` | Pure: decides device / cloud / local and the reason text. |
 | `js/lexicon.js` | Pure: deterministic instant heat score + flagged phrases. |
 | `js/validate.js` | Pure: parse/clamp model JSON, drop invented phrases, merge AI + lexicon heat. |
@@ -64,7 +81,21 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 | `js/storage.js` | `safeStorage`: localStorage that never throws (only the private-mode toggle is stored). |
 | `js/ui.js` | DOM rendering (textContent only). |
 | `js/samples.js` | Demo drafts + typing animation. |
-| `tests/*.test.js` | Unit tests for every pure module. |
+| `tests/*.test.js` | Unit tests for every pure module (incl. extension policy/sites and sync drift). |
+| `extension/manifest.json` | MV3 manifest: content scripts on 5 sites + localhost, offscreen + storage permissions. |
+| `extension/background.js` | Service worker: message routing, settings, ledger (chrome.storage). No AI here. |
+| `extension/offscreen.js` | AI engine (needs `window` for Nano): Firebase AI Logic via `core/ai.js`. |
+| `extension/lib/policy.js` | Pure: consent + kill switch + cooldown "defer" on top of `router.js`; stats reducer. |
+| `extension/content/main.js` | In-page controller: editor tracking, debounce, engine calls, rewrite/replace, send guard. |
+| `extension/content/view.js` + `view.css.js` | Shadow-DOM pill + card (textContent only). |
+| `extension/content/editor.js` | Read/write editor text (insertText → paste → clipboard). |
+| `extension/content/sites.js` | Pure: per-site send gesture, Send button selector, default audience, editor eligibility. |
+| `extension/pages/` | Popup (status, toggles, ledger) and Welcome/onboarding (Nano setup, consent, try-it demo). |
+| `extension/core/`, `extension/vendor/` | GENERATED copies (shared modules, Firebase SDK). Committed so Load unpacked works. |
+| `e2e/` | Playwright extension tests + fixture page. |
+| `scripts/` | sync, render-icons, screenshots, pack. |
+| `remoteconfig.template.json` | Remote Config parameters (`firebase deploy --only remoteconfig`). |
+| `manifest.webmanifest`, `sw.js`, `icons/` | PWA. |
 | `firebase-config.example.js` | Config template. Real `firebase-config.js` is **gitignored**. |
 | `firebase.json` | Firebase Hosting config (deploy the folder as-is). |
 | `docs/` | Ideas, architecture, decisions, progress log, Devpost text, demo script, checklist. |
@@ -81,6 +112,10 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 8. Badges show the **real** `inferenceSource`, never the planned route.
 9. AI results are stored as `{ text, result }` and applied **only to that exact text** (`validate.resolveHeat`). Edits, audience or privacy changes bump `checkSeq`, so superseded results are logged but never shown.
 10. The send guard threshold (`HOT_THRESHOLD = 60`) cannot be undercut by the model when the lexicon says the draft is clearly hostile (lexicon ≥ 70).
+11. **Extension: no remote code.** All Firebase code is vendored; no `gstatic`/reCAPTCHA script loads (App Check uses a no-op `CustomProvider` in debug-token mode). `tests/extension-sync.test.js` enforces this.
+12. **Extension: automatic cloud checks only with consent** (`cloudConsent`), never in Private mode, never when Remote Config pauses them. "Cool it down" is an explicit user action and may use the cloud unless Private mode is on.
+13. **Extension: only the extension origin calls Firebase.** Content scripts never import `core/ai.js`; they message the background.
+14. **The App Check debug token is a secret**: only in gitignored `firebase-config.js` / `extension/firebase-config.js`, only in `npm run pack:judges` builds shared privately. Revoke after judging.
 
 ## 6. Conventions
 

@@ -13,7 +13,10 @@
     "sync:vendor": "node scripts/sync-extension.mjs --vendor",
     "e2e": "playwright test",
     "e2e:cloud": "SIMMER_E2E_CLOUD=1 playwright test",
-    "icons": "node scripts/render-icons.mjs"
+    "icons": "node scripts/render-icons.mjs",
+    "pack": "node scripts/pack-extension.mjs",
+    "pack:judges": "node scripts/pack-extension.mjs --with-config",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1"
