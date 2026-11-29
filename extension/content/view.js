@@ -12,7 +12,8 @@ function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   Object.entries(props).forEach(([k, v]) => {
     if (v === undefined || v === null || v === false) return;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    // Ignore synthetic events: a page script must not be able to click "Cool it down" or "Replace" for the user.
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), (e) => { if (e.isTrusted) v(e); });
     else if (k === 'class') el.className = v;
     else el.setAttribute(k, v === true ? '' : String(v));
   });
@@ -31,9 +32,9 @@ export function createView(handlers) {
   const shadow = host.attachShadow({ mode: 'open' });
   const root = h('div', { class: 'root' });
   const live = h('div', { 'aria-live': 'polite', style: 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)' });
-  const pill = h('button', { class: 'pill', type: 'button', 'aria-expanded': 'false', 'aria-label': 'Simmer tone check', onclick: () => handlers.onToggle() });
+  const pill = h('button', { class: 'pill', type: 'button', hidden: true, 'aria-expanded': 'false', 'aria-label': 'Simmer tone check', onclick: () => handlers.onToggle() });
   const card = h('div', { class: 'card', role: 'dialog', 'aria-label': 'Simmer', hidden: true });
-  card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); handlers.onClose(); } });
+  card.addEventListener('keydown', (e) => { if (e.isTrusted && e.key === 'Escape') { e.stopPropagation(); handlers.onClose(); } });
   shadow.append(h('style', {}, CSS), root);
   root.append(pill, card, live);
   document.documentElement.append(host);
@@ -75,7 +76,7 @@ export function createView(handlers) {
       h('div', { class: 'sec' }, 'Cooler versions'),
       h('div', { class: 'route' }, chip(r.source, r.modelName), h('span', { class: 'ms' }, `${r.ms} ms`)),
       h('p', { class: 'reason' }, r.reason),
-      r.intent ? h('p', { class: 'intent' }, `What you want: ${r.intent}`) : null,
+      r.intent ? h('p', { class: 'intent' }, `Your goal: ${r.intent}`) : null,
       h('div', { class: 'versions' }, r.versions.map((v, i) => h('div', { class: 'ver' },
         h('div', { class: 'ver-head' }, h('span', { class: 'style' }, v.style),
           h('span', {}, h('button', { class: 'btn ghost', type: 'button', onclick: () => handlers.onCopy(i) }, 'Copy'), ' ',

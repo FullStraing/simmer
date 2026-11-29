@@ -16,12 +16,16 @@ async function init() {
     bindToggle($('privateMode'), 'privateMode', false),
     renderStats()
   ]);
-  const status = await engineStatus();
+  let status = await engineStatus();
+  for (let i = 0; i < 4 && status.nanoStatus === 'checking'; i += 1) {
+    await new Promise((r) => setTimeout(r, 1000)); // engine may still be starting
+    status = await engineStatus();
+  }
   setPill($('nano'), status.nanoStatus);
   if (!status.configured) {
     $('config').hidden = false;
     $('config').className = 'small pill off';
-    $('config').textContent = `AI is not configured: ${status.configError || 'see README'}. Local rules still work.`;
+    $('config').textContent = status.configError || "This build isn't connected to Firebase, so AI checks are off. Local rules still work.";
   }
   chrome.storage.onChanged.addListener((changes) => { if (changes.stats) renderStats(); });
 }

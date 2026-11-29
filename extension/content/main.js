@@ -23,9 +23,10 @@ const INITIAL = Object.freeze({
 
 export async function start({ siteId } = {}) {
   const site = siteId ? { ...siteFor('localhost'), id: siteId } : siteFor(location.hostname);
-  const stored = await chrome.storage.local.get(['enabled', `audience:${site.id}`]);
-  let enabled = stored.enabled !== false;
-  let state = Object.freeze({ ...INITIAL, audience: stored[`audience:${site.id}`] || site.audience });
+  // Settings come from the service worker: chrome.storage is TRUSTED_CONTEXTS-only, content scripts can't read it.
+  const prefs = await chrome.runtime.sendMessage({ type: 'simmer:prefs', payload: { siteId: site.id } }).catch(() => null);
+  let enabled = prefs?.enabled !== false;
+  let state = Object.freeze({ ...INITIAL, audience: prefs?.audience || site.audience });
   let active = null;
   let checkTimer = null;
   let guardTimer = null;
@@ -38,7 +39,7 @@ export async function start({ siteId } = {}) {
     onClose: closeCard,
     onAudience: (audience) => {
       setState({ audience, lastAi: null });
-      chrome.storage.local.set({ [`audience:${site.id}`]: audience });
+      chrome.runtime.sendMessage({ type: 'simmer:set-audience', payload: { siteId: site.id, audience } }).catch(() => {});
       onText();
     },
     onCoolDown: coolDown,
@@ -78,6 +79,7 @@ export async function start({ siteId } = {}) {
     if (mySeq !== seq || !text.trim()) return;
     const res = await send('simmer:check', { text, audience: state.audience });
     if (mySeq !== seq || text !== state.text) return; // superseded by newer typing
+    if (res?.disabled) { enabled = false; active = null; setState({ ...INITIAL, audience: state.audience }); render(); return; }
     if (res?.error) { setState({ source: 'error', reason: res.error }); render(); return; }
     if (res.source === 'defer') {
       setState({ source: 'local', reason: res.reason });
@@ -224,9 +226,5 @@ export async function start({ siteId } = {}) {
   window.addEventListener('resize', reposition);
   setInterval(reposition, POSITION_MS);
 
-  chrome.storage.onChanged.addListener((changes) => {
-    if (!changes.enabled) return;
-    enabled = changes.enabled.newValue !== false;
-    if (!enabled) { active = null; setState({ ...INITIAL, audience: state.audience }); render(); }
-  });
+  // Turning Simmer off in the popup takes effect at the next pause (the engine answers { disabled: true }).
 }

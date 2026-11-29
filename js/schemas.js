@@ -37,7 +37,7 @@ export const CHECK_SCHEMA = Object.freeze({
 export const REWRITE_SCHEMA = Object.freeze({
   type: 'object',
   properties: {
-    intent: { type: 'string', description: 'what the writer actually wants, one sentence' },
+    intent: { type: 'string', description: 'the real goal as a short imperative to the writer, under 15 words' },
     versions: {
       type: 'array',
       items: {

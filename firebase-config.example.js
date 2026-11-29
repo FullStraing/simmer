@@ -29,7 +29,6 @@ export const simmerConfig = {
   // "AppCheck debug token" and register it in Firebase console → App Check → Apps → Manage debug tokens.
   // For a hosted deployment, create a reCAPTCHA v3 key for your domain and paste the SITE key here.
   recaptchaSiteKey: '',
-  // Optional, LOCALHOST ONLY: a pre-registered debug token string (so it doesn't change per browser).
-  // Ignored on hosted pages, because this file is served publicly there.
-  appCheckDebugToken: ''
+  // The App Check debug token goes in local-secrets.js (copy local-secrets.example.js). Never put it here:
+  // this file is deployed to Firebase Hosting.
 };

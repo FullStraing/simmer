@@ -11,7 +11,7 @@ const base = {
 test('not configured → local with a setup hint', () => {
   const p = planExtensionCheck({ ...base, configured: false });
   assert.equal(p.route, 'local');
-  assert.match(p.reason, /not configured/);
+  assert.match(p.reason, /isn't connected to Firebase/);
 });
 
 test('Nano ready → device regardless of consent', () => {
@@ -53,4 +53,26 @@ test('addToStats is immutable and counts bytes', () => {
   assert.deepEqual(b, { device: 1, cloud: 1, local: 0, bytes: 500 });
   assert.equal(addToStats(b, 'weird').local, 1);
   assert.ok(Object.isFrozen(b));
+});
+
+test('rewrite rate limit: min gap and hourly cap', async () => {
+  const { canRewrite, REWRITE_LIMITS } = await import('../extension/lib/policy.js');
+  const now = 1_000_000;
+  assert.deepEqual(canRewrite([], now), { ok: true, retryInMs: 0 });
+  const tooSoon = canRewrite([now - 1000], now);
+  assert.equal(tooSoon.ok, false);
+  assert.equal(tooSoon.retryInMs, REWRITE_LIMITS.minGapMs - 1000);
+  const full = Array.from({ length: REWRITE_LIMITS.perHour }, (_, i) => now - 60_000 - i * 1000);
+  assert.equal(canRewrite(full, now).ok, false);
+  const old = Array.from({ length: REWRITE_LIMITS.perHour }, () => now - 3_700_000);
+  assert.equal(canRewrite(old, now).ok, true);
+});
+
+test('sanitizePayload clamps text and audience', async () => {
+  const { sanitizePayload } = await import('../extension/lib/policy.js');
+  const p = sanitizePayload({ text: 'x'.repeat(5000), audience: 'martian', context: 42 });
+  assert.equal(p.text.length, 3000);
+  assert.equal(p.audience, 'coworker');
+  assert.equal(p.context, '');
+  assert.equal(sanitizePayload({ text: 5 }).text, '');
 });

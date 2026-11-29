@@ -44,7 +44,8 @@ Extension-only rule: automatic cloud checks need **explicit consent** (`cloudCon
 ## 3. Run it
 
 ```bash
-cp firebase-config.example.js firebase-config.js   # then paste real values (see README)
+cp firebase-config.example.js firebase-config.js   # public identifiers (hosted!) — see README
+cp local-secrets.example.js local-secrets.js       # App Check debug token (never hosted, gitignored)
 npm start                                          # static server on http://localhost:5173
 npm test                                           # unit tests (node --test, no deps)
 npm run coverage                                   # coverage report
@@ -115,7 +116,9 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 11. **Extension: no remote code.** All Firebase code is vendored; no `gstatic`/reCAPTCHA script loads (App Check uses a no-op `CustomProvider` in debug-token mode). `tests/extension-sync.test.js` enforces this.
 12. **Extension: automatic cloud checks only with consent** (`cloudConsent`), never in Private mode, never when Remote Config pauses them. "Cool it down" is an explicit user action and may use the cloud unless Private mode is on.
 13. **Extension: only the extension origin calls Firebase.** Content scripts never import `core/ai.js`; they message the background.
-14. **The App Check debug token is a secret**: only in gitignored `firebase-config.js` / `extension/firebase-config.js`, only in `npm run pack:judges` builds shared privately. Revoke after judging.
+14. **The App Check debug token is a secret**: only in gitignored `local-secrets.js` (root + extension copy), loaded only on localhost / in the extension (`env.canLoadSecrets`). NEVER in `firebase-config.js` — Hosting serves the repo root, and `scripts/predeploy-check.mjs` blocks a deploy that would publish it. Judges builds use a SEPARATE token (`npm run pack:judges -- --judges-token=<uuid>`); revoke it after judging.
+15. **Extension messaging is locked down**: `chrome.storage` is TRUSTED_CONTEXTS-only (content scripts get prefs via `simmer:prefs`), background checks `sender`, payloads go through `policy.sanitizePayload`, the offscreen engine ignores anything from a content script, cloud rewrites are rate-limited (`canRewrite`), and in-page buttons ignore untrusted (scripted) events.
+16. **Quoted replies are never read or replaced**: `editor.js` stops at `.gmail_quote`, signatures, `blockquote`, Outlook reply headers. Rewrites that ADD links, emails, mentions or 4+ digit numbers not in the draft are dropped (`validate.parseRewriteResult(raw, draft)`).
 
 ## 6. Conventions
 

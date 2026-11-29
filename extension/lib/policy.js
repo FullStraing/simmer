@@ -4,6 +4,7 @@
 //  2. Cooldown: instead of a timer in the engine, the content script is told to retry later ("defer").
 
 import { planCheck, nanoReady, CHECK_TIMING } from '../core/router.js';
+import { AUDIENCES } from '../core/schemas.js';
 
 export const DEFAULT_SETTINGS = Object.freeze({
   enabled: true,
@@ -18,7 +19,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 export function planExtensionCheck(s) {
   const settings = { ...DEFAULT_SETTINGS, ...s.settings };
   if (!s.configured) {
-    return Object.freeze({ route: 'local', reason: 'Firebase AI Logic is not configured yet (see README → Chrome extension). Local rules only.' });
+    return Object.freeze({ route: 'local', reason: "This build isn't connected to Firebase, so AI checks are off. Local rules still work." });
   }
   const noCloud = settings.privateMode || !settings.cloudConsent || Boolean(s.cloudPaused);
   const plan = planCheck({ nanoStatus: s.nanoStatus, privateMode: noCloud, online: s.online, now: s.now, lastCloudAt: s.lastCloudAt, length: s.length });
@@ -41,4 +42,31 @@ export function addToStats(stats, source, bytes = 0) {
   const base = { device: 0, cloud: 0, local: 0, bytes: 0, ...stats };
   const key = ['device', 'cloud', 'local'].includes(source) ? source : 'local';
   return Object.freeze({ ...base, [key]: base[key] + 1, bytes: base.bytes + (bytes || 0) });
+}
+
+/** Cloud rewrites are user-triggered, but a page could script clicks: cap them anyway. */
+export const REWRITE_LIMITS = Object.freeze({ minGapMs: 3000, perHour: 30 });
+const HOUR_MS = 3_600_000;
+
+/** @param {number[]} history timestamps of past rewrites */
+export function canRewrite(history, now) {
+  const recent = (history || []).filter((t) => now - t < HOUR_MS);
+  const last = recent.length ? Math.max(...recent) : 0;
+  if (last && now - last < REWRITE_LIMITS.minGapMs) return { ok: false, retryInMs: REWRITE_LIMITS.minGapMs - (now - last) };
+  if (recent.length >= REWRITE_LIMITS.perHour) return { ok: false, retryInMs: HOUR_MS - (now - Math.min(...recent)) };
+  return { ok: true, retryInMs: 0 };
+}
+
+const MAX_TEXT = 3000;
+const MAX_CONTEXT = 1500;
+const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+
+/** Never trust message payloads, even from our own content scripts (the page's renderer could be compromised). */
+export function sanitizePayload(p = {}) {
+  return Object.freeze({
+    text: str(p.text, MAX_TEXT),
+    audience: Object.hasOwn(AUDIENCES, p.audience) ? p.audience : 'coworker',
+    context: str(p.context, MAX_CONTEXT),
+    siteId: str(p.siteId, 40)
+  });
 }

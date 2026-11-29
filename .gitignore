@@ -21,3 +21,5 @@ dist/
 *.pem
 test-results/
 playwright-report/
+local-secrets.js
+extension/local-secrets.js

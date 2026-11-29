@@ -23,6 +23,7 @@ async function main() {
     await sw.evaluate(() => chrome.storage.local.set({ cloudConsent: true }));
     const page = await ctx.newPage();
     await page.goto(`chrome-extension://${id}/pages/welcome.html`);
+    await page.waitForFunction(() => document.getElementById('nano')?.textContent !== 'Checking…', null, { timeout: 15000 });
     await page.screenshot({ path: join(OUT, '1-welcome.png') });
 
     const demo = page.locator('#demo');

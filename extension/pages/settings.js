@@ -12,7 +12,7 @@ export const NANO_TEXT = Object.freeze({
 export async function engineStatus() {
   try {
     const res = await chrome.runtime.sendMessage({ type: 'simmer:status' });
-    return res || { configured: false, nanoStatus: 'checking' };
+    return res?.nanoStatus ? res : { configured: false, nanoStatus: 'checking', configError: '' };
   } catch (error) {
     console.warn('[simmer] status unavailable', error);
     return { configured: false, nanoStatus: 'checking', configError: 'Engine is starting.' };

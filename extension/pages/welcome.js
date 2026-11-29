@@ -6,8 +6,22 @@ const $ = (id) => document.getElementById(id);
 const POLL_MS = 3000;
 let poll = null;
 
+async function statusWithRetry(attempts = 5) {
+  for (let i = 0; i < attempts; i += 1) {
+    const status = await engineStatus();
+    if (status.nanoStatus !== 'checking') return status;
+    await new Promise((r) => setTimeout(r, 1500)); // engine may still be starting
+  }
+  return engineStatus();
+}
+
 async function refresh() {
-  const status = await engineStatus();
+  const status = await statusWithRetry();
+  // Only show the notice once the engine has actually answered "not configured" (not while it is starting).
+  const notConfigured = status.configured === false && Boolean(status.configError) && status.nanoStatus !== 'checking';
+  $('config-note').hidden = !notConfigured;
+  $('config-note').textContent = notConfigured ? status.configError : '';
+  $('cloudConsent').disabled = notConfigured;
   setPill($('nano'), status.nanoStatus);
   const canDownload = status.nanoStatus === 'downloadable' || status.nanoStatus === 'downloading';
   $('nano-actions').hidden = !canDownload;
@@ -33,6 +47,8 @@ async function enableNano() {
     console.error('[simmer] Nano download failed', error);
     button.disabled = false;
     button.textContent = 'Try again';
+    $('nano-help').hidden = false;
+    $('nano-help').textContent = `Download failed: ${error?.message || 'unknown error'}. Check free disk space (~22 GB) and the Chrome flag, then try again.`;
   }
   await refresh();
 }

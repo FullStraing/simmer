@@ -1,7 +1,7 @@
 {
   "name": "Simmer — cool down before you send",
   "short_name": "Simmer",
-  "description": "Catches the message you'll regret while you type. Gemini Nano on-device, Gemini in the cloud only when needed.",
+  "description": "Warns you, privately on your device, before you send a message you'll regret.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

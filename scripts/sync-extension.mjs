@@ -53,10 +53,12 @@ async function vendorSdk() {
 }
 
 async function copyLocalConfig() {
-  const src = join(ROOT, 'firebase-config.js');
-  if (await exists(src)) {
-    await copyFile(src, join(ROOT, 'extension/firebase-config.js'));
-    console.info('[sync] firebase-config.js → extension/ (gitignored)');
+  for (const file of ['firebase-config.js', 'local-secrets.js']) {
+    const src = join(ROOT, file);
+    if (await exists(src)) {
+      await copyFile(src, join(ROOT, 'extension', file));
+      console.info(`[sync] ${file} → extension/ (gitignored)`);
+    }
   }
 }
 

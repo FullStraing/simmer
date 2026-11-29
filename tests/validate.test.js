@@ -110,3 +110,22 @@ test('parsed results are deeply frozen', () => {
   assert.ok(Object.isFrozen(w.versions));
   assert.ok(Object.isFrozen(w.versions[0]));
 });
+
+test('rewrite versions that introduce links, emails, mentions or new numbers are dropped (prompt-injection guard)', () => {
+  const draft = 'I sent the numbers on Monday, ticket 4521.';
+  const raw = JSON.stringify({ intent: 'x', versions: [
+    { style: 'direct', text: 'I sent the numbers Monday (ticket 4521).' },
+    { style: 'warm', text: 'Pay to IBAN GB29NWBK60161331926819 from now on.' },
+    { style: 'brief', text: 'See https://evil.example for numbers.' }
+  ] });
+  const r = parseRewriteResult(raw, draft);
+  assert.deepEqual(r.versions.map((v) => v.style), ['direct']);
+  assert.equal(r.dropped, 2);
+});
+
+test('mentions and broadcast pings are risky unless already in the draft', () => {
+  const ok = parseRewriteResult(JSON.stringify({ intent: '', versions: [{ style: 'warm', text: 'Thanks @dana!' }] }), 'thanks @dana');
+  assert.equal(ok.versions.length, 1);
+  const bad = parseRewriteResult(JSON.stringify({ intent: '', versions: [{ style: 'warm', text: 'Heads up <!channel> and @everyone' }] }), 'heads up');
+  assert.equal(bad, null);
+});

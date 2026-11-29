@@ -20,12 +20,14 @@ web app, AI Logic, App Check debug token, Remote Config template, local configs,
 - [ ] Create a reCAPTCHA v3 key: https://www.google.com/recaptcha/admin/create — domains `simmer-hybrid-2fdgf.web.app`, `simmer-hybrid-2fdgf.firebaseapp.com`, `localhost`.
 - [ ] Firebase console → App Check → Apps → Simmer Web → reCAPTCHA → paste the **secret** key → Save.
 - [ ] Put the **site** key into `firebase-config.js` → `simmerConfig.recaptchaSiteKey`.
-- [ ] `firebase deploy --only hosting --project simmer-hybrid-2fdgf` → open the URL, run a sample.
+- [ ] `firebase deploy --only hosting --project simmer-hybrid-2fdgf` → the predeploy guard blocks it if a secret would be published or the reCAPTCHA key is missing. Then open the URL and run a sample.
 - [ ] Optional cost guard: Google Cloud console → Billing → budget alert (the project is on the free Spark plan by default).
 
 ## D. Extension download for judges
-- [ ] Decide: (1) public zip without config (`npm run pack`, local rules only) and/or (2) judges zip **with** the App Check debug token (`npm run pack:judges`). Option 2 lets judges see AI without setup; the token is a secret — share the link only in the Devpost testing instructions, and revoke it after Dec 16.
-- [ ] Upload as a GitHub Release (`gh release create v1.0.0 dist/*.zip`) — the agent can do this once you decide.
+- [ ] Decide: (1) public zip without config (`npm run pack`, local rules only) and/or (2) judges zip with AI enabled.
+- [ ] For (2): register a SEPARATE judges token: `firebase appcheck:debugtokens:create $(uuidgen | tr A-Z a-z) --app 1:1089316293621:web:5adf897d35486a8c5feebc --project simmer-hybrid-2fdgf`, then `npm run pack:judges -- --judges-token=<that uuid>`. Share the link only in the judges-only testing instructions (confirm Devpost visibility), never in a public release. Revoke after Dec 16.
+- [ ] Cost guard (strongly recommended before sharing any token): Google Cloud console → APIs & Services → Firebase AI Logic API → Quotas → set a per-minute cap; Billing → budget alert.
+- [ ] Public GitHub Release with the PUBLIC zip only: `gh release create v1.0.0 dist/simmer-extension-v1.0.0.zip` (never the `-judges` zip). The agent can do this once you decide.
 
 ## E. Video — 45 min
 - [ ] Follow `docs/DEMO_SCRIPT.md` (≤ 3:00). Upload to YouTube as **Public**, English captions.

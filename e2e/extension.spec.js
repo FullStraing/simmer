@@ -42,8 +42,10 @@ async function openFixture() {
 const pill = (page) => page.locator('simmer-root .pill');
 const card = (page) => page.locator('simmer-root .card');
 
-test('welcome page opens on install', async () => {
+test('welcome page opens on install and shows a real Nano status (not stuck on Checking…)', async () => {
   await expect.poll(() => context.pages().some((p) => p.url().endsWith('/pages/welcome.html')), { timeout: 10000 }).toBe(true);
+  const welcome = context.pages().find((p) => p.url().endsWith('/pages/welcome.html'));
+  await expect(welcome.locator('#nano')).not.toHaveText('Checking…', { timeout: 15000 });
 });
 
 test('pill shows a hot score while typing in a textarea', async () => {
@@ -137,5 +139,14 @@ test('cloud path: check + Cool it down + Replace (real Firebase)', async () => {
   await card(page).getByRole('button', { name: 'Replace' }).nth(1).click();
   await expect(card(page).locator('.notice')).toContainText(/Replaced|Copied/);
   await expect.poll(async () => Number(await pill(page).locator('.num').textContent()), { timeout: 20000 }).toBeLessThan(60);
+  await page.close();
+});
+
+test('quoted reply text is ignored: only the user\'s own text is scored', async () => {
+  const page = await openFixture();
+  await page.locator('#mine').click();
+  await page.keyboard.type('Thanks Alex, sounds good to me.');
+  await expect(pill(page)).toBeVisible();
+  await expect(pill(page)).toHaveAttribute('data-level', 'cool');
   await page.close();
 });

@@ -150,7 +150,7 @@ async function onRewrite() {
     const reason = result.source === plan.route ? plan.reason
       : 'Cloud was unreachable, so the SDK fell back to Gemini Nano on this device.';
     ui.addLogRow({ task: 'rewrite', ...result, reason });
-    const parsed = parseRewriteResult(result.text);
+    const parsed = parseRewriteResult(result.text, text);
     if (!parsed) { ui.toast('The model returned an unusable rewrite. Try again.'); return; }
     ui.renderRewrites(parsed, { ...result, reason }, useVersion);
   } catch (error) {
@@ -170,7 +170,7 @@ function useVersion(text) {
   setState({ lastAi: null });
   scheduleCheck();
   els.draft.focus();
-  ui.toast('Swapped in. Watch the heat drop.');
+  ui.toast('Replaced. Watch the heat drop.');
 }
 
 // ---------- Send guard ----------

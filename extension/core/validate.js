@@ -53,11 +53,27 @@ export function parseCheckResult(raw, draft) {
   return Object.freeze({ heat, tone, flags: freezeAll(groundFlags(data.flags, draft || '')), tip: asText(data.tip, 240) });
 }
 
+// Things a rewrite must never ADD: an injected instruction in quoted third-party text could otherwise
+// slip a link, a payment number or a broadcast ping into the message the user sends.
+const RISKY = Object.freeze([
+  /https?:\/\/\S+|www\.\S+/gi,
+  /[\w.+-]+@[\w-]+\.[\w.]+/g,
+  /<!(here|channel|everyone)>|@(here|channel|everyone)\b/gi,
+  /@\w{2,}/g,
+  /\d{4,}/g
+]);
+
+function introducesRisk(text, draft) {
+  const source = String(draft || '').toLowerCase();
+  return RISKY.some((re) => (text.match(re) || []).some((hit) => !source.includes(hit.toLowerCase())));
+}
+
 /**
  * @param {string} raw
- * @returns {Readonly<{ intent: string, versions: Array<{style: string, text: string}> }> | null}
+ * @param {string} [draft] the original draft; versions that introduce new links/emails/mentions/numbers are dropped
+ * @returns {Readonly<{ intent: string, versions: Array<{style: string, text: string}>, dropped: number }> | null}
  */
-export function parseRewriteResult(raw) {
+export function parseRewriteResult(raw, draft = '') {
   const data = parseJson(raw);
   if (!data || !Array.isArray(data.versions)) return null;
   const versions = data.versions
@@ -65,8 +81,9 @@ export function parseRewriteResult(raw) {
     .filter((v) => v.text && STYLES.includes(v.style))
     .filter((v, i, all) => all.findIndex((o) => o.style === v.style) === i)
     .slice(0, MAX_VERSIONS);
-  if (versions.length === 0) return null;
-  return Object.freeze({ intent: asText(data.intent, 300), versions: freezeAll(versions) });
+  const safe = versions.filter((v) => !introducesRisk(v.text, draft));
+  if (safe.length === 0) return null;
+  return Object.freeze({ intent: asText(data.intent, 300), versions: freezeAll(safe), dropped: versions.length - safe.length });
 }
 
 /**

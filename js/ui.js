@@ -119,14 +119,14 @@ export function renderRewrites(result, meta, onUse) {
   els.rewrites.hidden = false;
   setBadge(els.rewriteBadge, meta.source, meta.modelName);
   els.rewriteReason.textContent = `${meta.reason} (${meta.ms} ms)`;
-  els.rewriteIntent.textContent = result.intent ? `What you actually want: ${result.intent}` : '';
+  els.rewriteIntent.textContent = result.intent ? `Your goal: ${result.intent}` : '';
   els.rewriteList.replaceChildren(...result.versions.map((v) => {
     const card = document.createElement('article');
     card.className = 'rewrite';
     const head = document.createElement('div');
     head.className = 'rewrite-head';
     const style = Object.assign(document.createElement('span'), { className: 'rewrite-style', textContent: v.style });
-    const use = Object.assign(document.createElement('button'), { className: 'btn btn-secondary btn-use', type: 'button', textContent: 'Use this' });
+    const use = Object.assign(document.createElement('button'), { className: 'btn btn-secondary btn-use', type: 'button', textContent: 'Replace' });
     use.addEventListener('click', () => onUse(v.text));
     head.append(style, use);
     card.append(head, Object.assign(document.createElement('p'), { textContent: v.text }));

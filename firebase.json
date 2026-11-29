@@ -20,7 +20,14 @@
       "test-results/**",
       "playwright-report/**",
       "AGENTS.md",
-      "CLAUDE.md"
+      "CLAUDE.md",
+      "local-secrets.js",
+      "local-secrets.example.js",
+      "dist/**",
+      "coverage/**",
+      "*.zip",
+      "node_modules/**",
+      ".claude/**"
     ],
     "headers": [
       {
@@ -32,6 +39,9 @@
           }
         ]
       }
+    ],
+    "predeploy": [
+      "node scripts/predeploy-check.mjs"
     ]
   },
   "remoteconfig": {

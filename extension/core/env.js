@@ -30,11 +30,32 @@ export function isConfigured(firebaseConfig) {
   return Boolean(key && firebaseConfig?.appId && !key.startsWith('PASTE_'));
 }
 
-/** Loads the gitignored ./firebase-config.js. Returns null when it does not exist yet. */
+const TRUSTED_LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** Secrets (the App Check debug token) are only ever loaded on localhost or inside the extension. */
+export const canLoadSecrets = () =>
+  self.location?.protocol === 'chrome-extension:' || TRUSTED_LOCAL.has(self.location?.hostname);
+
+async function loadSecrets() {
+  if (!canLoadSecrets()) return {};
+  try {
+    const mod = await import('../local-secrets.js');
+    return { appCheckDebugToken: mod.appCheckDebugToken || '' };
+  } catch {
+    return {}; // optional file
+  }
+}
+
+/**
+ * Loads the gitignored ./firebase-config.js (public identifiers, safe to host) and, on localhost / in the
+ * extension only, the gitignored ./local-secrets.js (never hosted). Returns null when the config is missing.
+ */
 export async function loadConfig() {
   try {
     const mod = await import('../firebase-config.js');
-    return Object.freeze({ firebaseConfig: mod.firebaseConfig, simmerConfig: mod.simmerConfig || {} });
+    const secrets = await loadSecrets();
+    const { appCheckDebugToken: _ignored, ...publicConfig } = mod.simmerConfig || {};
+    return Object.freeze({ firebaseConfig: mod.firebaseConfig, simmerConfig: { ...publicConfig, ...secrets } });
   } catch (error) {
     console.warn('[simmer] firebase-config.js not found or invalid; running on local rules only.', error);
     return null;

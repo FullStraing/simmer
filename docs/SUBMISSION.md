@@ -3,6 +3,11 @@
 Copy each section into the Devpost form. Replace `<…>` placeholders. Only claims backed by the code and by
 measurements in `docs/PROGRESS.md` are used here — keep it that way.
 
+**Before pasting:** fill the `<…>` items from CHECKLIST A–C. If the on-device badge was never seen in the
+extension, do not submit the "Extension architecture" paragraph as-is. Add the measured Nano latency and a real
+ledger ("N on-device checks · $0 · 0 B") to "How we built it". Put the judges-only zip link (if any) ONLY in the
+private testing-instructions field, never in the public text.
+
 **Project name:** Simmer
 **Tagline (≤ 200 chars):** Simmer warns you, privately on your device, before you send a message you'll regret.
 **Platform:** Web (Chrome) — Chrome extension + web app/PWA
@@ -48,7 +53,7 @@ All inference goes through **Firebase AI Logic** (JS SDK 13.4.0, Gemini Develope
 
 ## Accomplishments we're proud of
 - The hybrid split *is* the product: hundreds of free, private checks on-device; a handful of high-quality cloud rewrites; and the user can see and control which is which.
-- It works in the five places people actually write, and degrades gracefully everywhere: no Nano → (consented) throttled cloud; offline → Nano; no AI at all → local rules.
+- It's built for the five places people actually write (verified live on `<sites you tested in CHECKLIST B>`; the others are supported but less tested), and degrades gracefully everywhere: no Nano → (consented) throttled cloud; offline → Nano; no AI at all → local rules.
 
 ## What we learned
 On-device models shine at high-frequency, low-stakes, private judgments; cloud models shine at rare, high-stakes generation. Designing around *frequency × privacy × quality* made every routing decision obvious — and explainable to the user.
@@ -59,7 +64,7 @@ On-device models shine at high-frequency, low-stakes, private judgments; cloud m
 - Opt-in, on-device "regret stats" (how often you cooled down before sending).
 
 ## Built with
-firebase-ai-logic, gemini-nano, gemini, chrome-prompt-api, chrome-extension, firebase-app-check, firebase-remote-config, firebase-hosting, javascript, playwright
+firebase-ai-logic, gemini-nano, gemini, chrome-prompt-api, chrome-extension, firebase-app-check, firebase-remote-config, firebase-hosting `<remove if not deployed>`, javascript, playwright
 
 ## Testing instructions for judges
 **Fastest (no install):** open `<hosted URL>` in desktop Chrome. Click **😤 Slack rant**, then **❄️ Cool it down** → **Use this**. Add `?nano=off` to see the cloud fallback.

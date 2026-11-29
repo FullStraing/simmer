@@ -18,7 +18,7 @@ const ready = (async () => {
   nanoStatus = await detectNano();
   const conf = await loadConfig();
   if (!conf || !isConfigured(conf.firebaseConfig)) {
-    configError = 'Copy firebase-config.js into the extension folder (npm run sync).';
+    configError = "This build isn't connected to Firebase, so AI checks are off. Local rules still work.";
     return;
   }
   try {
@@ -72,14 +72,15 @@ async function check({ text, audience, settings }) {
 async function rewrite({ text, audience, context, settings }) {
   await ready;
   const s = { ...DEFAULT_SETTINGS, ...settings };
-  if (!ai) return { error: 'Firebase AI Logic is not configured for the extension yet.' };
+  if (!ai) return { error: configError || "This build isn't connected to Firebase, so AI checks are off. Local rules still work." };
   const plan = planRewrite({ nanoStatus, privateMode: s.privateMode, online: navigator.onLine });
   if (!plan.enabled) return { error: plan.reason };
   try {
     const result = await ai.rewrite(text, audience, context || '', { privateMode: s.privateMode });
-    const parsed = parseRewriteResult(result.text);
-    if (!parsed) return { error: 'The model returned an unusable rewrite. Try again.' };
-    const reason = result.source === plan.route ? plan.reason : 'Cloud was unreachable, so the SDK fell back to Gemini Nano on this device.';
+    const parsed = parseRewriteResult(result.text, text);
+    if (!parsed) return { error: 'No safe rewrite this time (the model added links, numbers or mentions that were not in your draft). Try again.' };
+    const base = result.source === plan.route ? plan.reason : 'Cloud was unreachable, so the SDK fell back to Gemini Nano on this device.';
+    const reason = parsed.dropped ? `${base} ${parsed.dropped} version(s) hidden: they added a link, number or mention that wasn't in your draft.` : base;
     return { source: result.source, modelName: result.modelName, ms: result.ms, bytesToCloud: result.bytesToCloud, reason, result: parsed };
   } catch (error) {
     console.error('[simmer] rewrite failed', error);
@@ -89,8 +90,10 @@ async function rewrite({ text, audience, context, settings }) {
 
 const HANDLERS = Object.freeze({ 'engine:status': status, 'engine:check': check, 'engine:rewrite': rewrite });
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.target !== 'offscreen') return false;
+  // Only the service worker / extension pages may drive the engine; never a content script (sender.tab).
+  if (sender.id !== chrome.runtime.id || sender.tab) return false;
   const handler = HANDLERS[msg.type];
   if (!handler) return false;
   handler(msg.payload || {})

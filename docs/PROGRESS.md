@@ -9,8 +9,9 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 |---|---|
 | Web app (hybrid, App Check, Remote Config, PWA) | ✅ Done; cloud path verified on real project |
 | Chrome extension (5 sites, pill, card, rewrite+Replace, guard, consent, private mode, popup, onboarding) | ✅ Done |
-| Unit tests | ✅ 63 passing |
-| Extension e2e (Playwright, real Chromium) | ✅ 7/7 local + 1/1 real Firebase (check → Cool it down → Replace → heat < 60) |
+| Unit tests | ✅ 67 passing |
+| Extension e2e (Playwright, real Chromium) | ✅ 8/8 local (incl. quoted-reply + welcome status) + 1/1 real Firebase |
+| Product-lead audit + security review | ✅ Done; all must-fix items fixed except the human-only ones (Nano, live sites, hosting, judges token) |
 | Firebase project `simmer-hybrid-2fdgf` | ✅ AI Logic, App Check debug token, Remote Config template deployed |
 | Measured latency (cloud) | check `gemini-3.5-flash-lite` ~1.0–1.3 s warm (10–12 s cold before App Check warm-up; warm-up effect NOT re-measured); rewrite ~1.25–1.4 s |
 | On-device Nano path | ❌ NOT verified yet (user's Chrome has Nano "ready"; needs CHECKLIST A) |
@@ -68,3 +69,8 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 - Built the MV3 extension (offscreen AI engine, vendored SDK, shadow-DOM UI, guard, Replace, popup, welcome), Remote Config, PWA, icons, screenshots, pack script.
 - Playwright e2e found and fixed: nested array children in card render, card positioned off-screen, Esc not closing; screenshot review fixed rewrites/guard scroll, duplicate phrases, popup copy.
 - App Check: switched debug-token mode to a no-op CustomProvider (ReCaptchaV3Provider injects a remote script on init). Added token warm-up.
+
+### 2026-11-29 — Session 2, part 2: audit + security fixes
+- Product-lead audit: SHIP AFTER FIXES (8/7.5/7/8). Fixed: no-config dead end copy, welcome notice, empty pill flash, second-person "Your goal", honest placeholders in SUBMISSION, localhost stripped from release zip, one tagline, Replace wording, Nano download error text.
+- Security review: CRITICAL debug token would be hosted → moved to `local-secrets.js` + predeploy guard; HIGH separate judges token; MEDIUM sender checks, TRUSTED_CONTEXTS storage, rewrite rate limit, isTrusted UI, quoted-reply safety, risky-rewrite filter.
+- Screenshot review caught a real first-run bug: Welcome stuck on "Checking…" (sender.tab check + offscreen not ready). Fixed with URL-based page detection + engine message retry; regression e2e added.

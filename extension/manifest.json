@@ -3,7 +3,7 @@
   "name": "Simmer — cool down before you send",
   "short_name": "Simmer",
   "version": "1.0.0",
-  "description": "Catches the message you'll regret while you type, in Gmail, Slack, LinkedIn, Discord and Outlook. Gemini Nano on-device; cloud only when needed.",
+  "description": "Warns you, privately on your device, before you send a message you'll regret. Gmail, Slack, LinkedIn, Discord, Outlook.",
   "minimum_chrome_version": "139",
   "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "action": {

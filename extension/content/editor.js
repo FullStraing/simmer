@@ -6,6 +6,18 @@
 //   3. clipboard fallback — the user presses ⌘V/Ctrl+V
 
 const EDITABLE = 'textarea, [contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"]';
+// Quoted replies and signatures (Gmail, Outlook, generic). Simmer only reads and replaces what YOU wrote above them:
+// third-party quoted text never reaches the model (prompt injection) and Replace never deletes the thread.
+const QUOTE = '.gmail_quote, .gmail_signature, blockquote, #divRplyFwdMsg, #appendonsend, [data-simmer-quote]';
+
+/** Range covering the user's own text: from the start of the editor up to the first quote/signature. */
+function ownRange(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const boundary = el.querySelector(QUOTE);
+  if (boundary) range.setEndBefore(boundary);
+  return range;
+}
 
 /** Returns the outermost editable element for an event target, or null. */
 export function findEditor(target) {
@@ -31,7 +43,8 @@ export function editorFacts(el) {
 export function getText(el) {
   if (!el) return '';
   if (el instanceof HTMLTextAreaElement) return el.value;
-  return (el.innerText || '').replace(/​/g, '').replace(/\n{3,}/g, '\n\n').trimEnd();
+  const raw = el.querySelector(QUOTE) ? ownText(el) : el.innerText || '';
+  return raw.replace(/​/g, '').replace(/\n{3,}/g, '\n\n').trimEnd();
 }
 
 const normalize = (s) => String(s).replace(/\s+/g, ' ').trim();
@@ -43,10 +56,16 @@ function setTextareaValue(el, text) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+/** Text of the user's own part only (quote/signature cut off). */
+function ownText(el) {
+  const box = document.createElement('div');
+  box.append(ownRange(el).cloneContents());
+  return box.innerText || box.textContent || '';
+}
+
 function selectAllIn(el) {
   el.focus();
-  const range = document.createRange();
-  range.selectNodeContents(el);
+  const range = ownRange(el);
   const selection = window.getSelection();
   selection.removeAllRanges();
   selection.addRange(range);
