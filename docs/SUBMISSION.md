@@ -49,7 +49,7 @@ All inference goes through **Firebase AI Logic** (JS SDK 13.4.0, Gemini Develope
 - **Where can Nano run in an extension?** The Prompt API works in extension service workers, but the Firebase SDK looks for it on `window`. Moving the engine into an offscreen document kept everything on Firebase AI Logic.
 - **Writing into other people's editors.** Gmail, Slack (Quill), LinkedIn and Discord (Slate) each react differently. We insert via `execCommand('insertText')`, fall back to a synthetic paste, verify the text actually landed, and fall back to the clipboard with a clear message.
 - **Calling a model on every pause** without flicker or quota burn: debounce, one request in flight, results bound to the exact text they scored, and a cloud cooldown that delays instead of dropping the final draft.
-- **Cold start.** The first cloud call paid for the App Check token exchange (~10 s observed). We now warm the token at startup.
+- **Cold start.** The first cloud call paid for the App Check token exchange (~10–12 s observed). Warming the token at startup brought the first call to ~1.4 s.
 
 ## Accomplishments we're proud of
 - The hybrid split *is* the product: hundreds of free, private checks on-device; a handful of high-quality cloud rewrites; and the user can see and control which is which.

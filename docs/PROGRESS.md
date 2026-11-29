@@ -13,7 +13,7 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 | Extension e2e (Playwright, real Chromium) | ✅ 8/8 local (incl. quoted-reply + welcome status) + 1/1 real Firebase |
 | Product-lead audit + security review | ✅ Done; all must-fix items fixed except the human-only ones (Nano, live sites, hosting, judges token) |
 | Firebase project `simmer-hybrid-2fdgf` | ✅ AI Logic, App Check debug token, Remote Config template deployed |
-| Measured latency (cloud) | check `gemini-3.5-flash-lite` ~1.0–1.3 s warm (10–12 s cold before App Check warm-up; warm-up effect NOT re-measured); rewrite ~1.25–1.4 s |
+| Measured latency (cloud) | check `gemini-3.5-flash-lite` ~1.0–1.3 s warm (first call after page load: 10–12 s before the App Check warm-up, 1.36 s after — measured 2026-11-29 on localhost); rewrite ~1.25–1.4 s |
 | On-device Nano path | ❌ NOT verified yet (user's Chrome has Nano "ready"; needs CHECKLIST A) |
 | Real Gmail / Slack / LinkedIn | ❌ NOT verified by hand (selectors + insertion untested on live sites) |
 | Hosting, video, Devpost form | ❌ Human tasks (`docs/CHECKLIST.md`) |
