@@ -8,6 +8,14 @@
   "scripts": {
     "start": "npx --yes http-server -p 5173 -c-1 .",
     "test": "node --test tests/*.test.js",
-    "coverage": "node --test --experimental-test-coverage tests/*.test.js"
+    "coverage": "node --test --experimental-test-coverage tests/*.test.js",
+    "sync": "node scripts/sync-extension.mjs",
+    "sync:vendor": "node scripts/sync-extension.mjs --vendor",
+    "e2e": "playwright test",
+    "e2e:cloud": "SIMMER_E2E_CLOUD=1 playwright test",
+    "icons": "node scripts/render-icons.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
   }
 }

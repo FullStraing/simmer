@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Welcome to Simmer</title>
+  <link rel="icon" href="../icons/icon32.png" />
+  <link rel="stylesheet" href="pages.css" />
+  <style>
+    main { max-width: 860px; margin: 0 auto; padding: 40px 24px 60px; display: grid; gap: 18px; }
+    .hero { display: flex; gap: 18px; align-items: center; }
+    .hero img { width: 72px; height: 72px; }
+    .hero h1 { font-size: 30px; letter-spacing: -.02em; }
+    .hero p { font-size: 16px; margin-top: 6px; }
+    .step { display: grid; gap: 12px; }
+    .step h2 { font-size: 17px; display: flex; align-items: center; gap: 10px; }
+    .num { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--ink); color: var(--card); font-size: 13px; }
+    textarea { width: 100%; min-height: 120px; font: inherit; font-size: 15px; line-height: 1.5; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); resize: vertical; }
+    .try { display: grid; gap: 10px; }
+    .sites { display: flex; gap: 8px; flex-wrap: wrap; }
+    .sites span { font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); }
+    ul.privacy { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+    .sent { font-weight: 700; color: var(--cool); }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <img src="../icons/icon128.png" alt="" />
+      <div>
+        <h1>Simmer is on.</h1>
+        <p class="muted">It catches the message you'll regret <strong>while you type</strong>, on your device, in:</p>
+        <div class="sites" style="margin-top:10px"><span>Gmail</span><span>Slack</span><span>LinkedIn</span><span>Discord</span><span>Outlook</span></div>
+      </div>
+    </section>
+
+    <section class="card step" aria-labelledby="s1">
+      <h2 id="s1"><span class="num">1</span> On-device AI <span id="nano" class="pill">Checking…</span></h2>
+      <p class="muted">Every pause in typing is checked by <strong>Gemini Nano inside Chrome</strong>, through Firebase AI Logic: about a third of a second, $0, and your draft never leaves this computer.</p>
+      <div class="row" id="nano-actions" hidden>
+        <button id="enable" class="btn btn-primary" type="button">Enable on-device AI</button>
+        <div class="progress" style="flex:1" aria-label="Download progress"><span id="bar"></span></div>
+      </div>
+      <p id="nano-help" class="muted small" hidden>Gemini Nano isn't available here. Simmer still works with local rules, and with cloud checks if you allow them below. Requirements: desktop Chrome 139+, the flag <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>, ~22 GB free disk.</p>
+    </section>
+
+    <section class="card step" aria-labelledby="s2">
+      <h2 id="s2"><span class="num">2</span> Cloud fallback — your call</h2>
+      <div class="row">
+        <p class="muted">When Nano isn't available, check drafts with <strong>Gemini in the cloud</strong> (Firebase AI Logic, protected by App Check), at most once every 6 seconds. Off by default. <strong>Cool it down</strong> always asks the cloud, because you clicked it.</p>
+        <label class="switch"><input id="cloudConsent" type="checkbox" aria-label="Allow cloud checks" /><span class="track"><span class="thumb"></span></span></label>
+      </div>
+      <div class="row">
+        <p class="muted"><strong>Private mode</strong>: nothing ever goes to the cloud, not even rewrites.</p>
+        <label class="switch"><input id="privateMode" type="checkbox" aria-label="Private mode" /><span class="track"><span class="thumb"></span></span></label>
+      </div>
+    </section>
+
+    <section class="card step try" aria-labelledby="s3">
+      <h2 id="s3"><span class="num">3</span> Try it right here</h2>
+      <p class="muted">Type something heated (or paste: <em>"Per my last email, this is the THIRD time. Seriously?!"</em>). Watch the pill, open it, then press <strong>Enter</strong>.</p>
+      <textarea id="demo" aria-label="Try Simmer" placeholder="Type a message you might regret…"></textarea>
+      <div class="row"><span id="sent" class="sent" role="status"></span><button id="demo-send" class="btn btn-ghost" type="button" data-simmer-send>Send</button></div>
+    </section>
+
+    <section class="card step" aria-labelledby="s4">
+      <h2 id="s4">Privacy, in plain words</h2>
+      <ul class="privacy muted">
+        <li>Drafts are never stored, logged or synced. Only your settings and a ledger of counts are saved.</li>
+        <li>On-device first. The cloud is used only if you allow it, or when you click Cool it down.</li>
+        <li>Every check shows where it ran (ON-DEVICE / CLOUD / LOCAL) and why.</li>
+        <li>All AI goes through Firebase AI Logic with App Check. Open source: Apache-2.0.</li>
+      </ul>
+    </section>
+  </main>
+  <script type="module" src="welcome.js"></script>
+</body>
+</html>

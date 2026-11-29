@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Simmer</title>
+  <link rel="stylesheet" href="pages.css" />
+  <style>
+    body { width: 340px; padding: 14px; display: grid; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 32px; height: 32px; }
+    .brand h1 { font-size: 17px; }
+    .list { display: grid; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="row">
+    <div class="brand"><img src="../icons/icon128.png" alt="" /><div><h1>Simmer</h1><p class="muted small">Cool down before you send</p></div></div>
+    <label class="switch" title="Turn Simmer on or off"><input id="enabled" type="checkbox" aria-label="Simmer on" /><span class="track"><span class="thumb"></span></span></label>
+  </div>
+
+  <div class="card list">
+    <div class="row"><span>On-device AI (Gemini Nano)</span><span id="nano" class="pill">Checking…</span></div>
+    <div class="row">
+      <span>Cloud checks when Nano is missing<br /><span class="muted small">Gemini via Firebase AI Logic, throttled</span></span>
+      <label class="switch"><input id="cloudConsent" type="checkbox" aria-label="Allow cloud checks" /><span class="track"><span class="thumb"></span></span></label>
+    </div>
+    <div class="row">
+      <span>Private mode<br /><span class="muted small">Drafts never leave this device</span></span>
+      <label class="switch"><input id="privateMode" type="checkbox" aria-label="Private mode" /><span class="track"><span class="thumb"></span></span></label>
+    </div>
+    <p id="config" class="small" hidden></p>
+  </div>
+
+  <div class="stats" aria-label="Routing ledger">
+    <div class="stat"><b id="device">0</b><small>on-device · $0</small></div>
+    <div class="stat"><b id="cloud">0</b><small>cloud calls</small></div>
+    <div class="stat"><b id="bytes">0 B</b><small>sent to cloud</small></div>
+  </div>
+
+  <div class="row">
+    <span class="muted small">Gmail · Slack · LinkedIn · Discord · Outlook</span>
+    <a href="welcome.html" target="_blank">Setup &amp; privacy</a>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

@@ -11,3 +11,13 @@ firebase-debug.log*
 node_modules/
 coverage/
 .claude/settings.local.json
+
+# Extension local config (contains the App Check debug token)
+extension/firebase-config.js
+# Packed extension builds
+dist/
+*.zip
+*.crx
+*.pem
+test-results/
+playwright-report/

@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "Simmer — cool down before you send",
+  "short_name": "Simmer",
+  "version": "1.0.0",
+  "description": "Catches the message you'll regret while you type, in Gmail, Slack, LinkedIn, Discord and Outlook. Gemini Nano on-device; cloud only when needed.",
+  "minimum_chrome_version": "139",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "Simmer",
+    "default_popup": "pages/popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "offscreen"],
+  "host_permissions": [
+    "https://firebasevertexai.googleapis.com/*",
+    "https://content-firebaseappcheck.googleapis.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.google.com/*",
+        "https://app.slack.com/*",
+        "https://www.linkedin.com/*",
+        "https://discord.com/*",
+        "https://outlook.live.com/*",
+        "https://outlook.office.com/*",
+        "https://outlook.office365.com/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["content/*.js", "core/lexicon.js", "core/validate.js", "core/schemas.js", "core/format.js"],
+      "matches": [
+        "https://mail.google.com/*",
+        "https://app.slack.com/*",
+        "https://www.linkedin.com/*",
+        "https://discord.com/*",
+        "https://outlook.live.com/*",
+        "https://outlook.office.com/*",
+        "https://outlook.office365.com/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ]
+    }
+  ]
+}

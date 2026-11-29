@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>Simmer e2e fixture</title></head>
+<body style="font-family: system-ui; padding: 80px 40px">
+  <h1>Fixture chat</h1>
+  <textarea id="ta" aria-label="Message" style="width: 520px; height: 120px"></textarea>
+  <div id="ce" contenteditable="true" role="textbox" aria-label="Rich message" style="width: 520px; min-height: 80px; border: 1px solid #ccc; margin-top: 60px; padding: 8px"></div>
+  <button id="send" type="button" data-simmer-send>Send</button>
+  <p id="sent"></p>
+  <script>
+    const sent = document.getElementById('sent');
+    const doSend = (el) => { sent.textContent = 'SENT:' + (el.value ?? el.innerText); };
+    document.getElementById('send').addEventListener('click', () => doSend(document.getElementById('ta')));
+    for (const id of ['ta', 'ce']) {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(e.currentTarget); }
+      });
+    }
+  </script>
+</body>
+</html>

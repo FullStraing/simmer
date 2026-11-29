@@ -8,7 +8,7 @@
 // Every response carries `inferenceSource`, which the UI shows as the path badge.
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js';
+import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js';
 import { CHECK_SCHEMA, REWRITE_SCHEMA } from './schemas.js';
 import { buildCheckPrompt, buildRewritePrompt, byteLength } from './prompts.js';
@@ -20,19 +20,27 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 function setUpAppCheck(app, cfg) {
   const isLocal = LOCAL_HOSTS.has(self.location.hostname);
-  if (isLocal) {
-    // Debug provider (localhost only): prints a token in DevTools to register in the Firebase console.
-    // A pre-registered token string can be set in simmerConfig.appCheckDebugToken.
+  // reCAPTCHA cannot attest chrome-extension:// origins, so the extension uses a registered debug token
+  // (accepted by the hackathon rules). The token lives in the gitignored extension/firebase-config.js.
+  const isExtension = self.location.protocol === 'chrome-extension:';
+  if (isExtension && !cfg.appCheckDebugToken) {
+    throw new Error('The extension needs simmerConfig.appCheckDebugToken (see extension/README section in README.md).');
+  }
+  if (isLocal || isExtension) {
+    // Debug provider: prints a token in DevTools to register in the Firebase console,
+    // or uses the pre-registered simmerConfig.appCheckDebugToken.
     self.FIREBASE_APPCHECK_DEBUG_TOKEN = cfg.appCheckDebugToken || true;
   } else if (!cfg.recaptchaSiteKey) {
     throw new Error('App Check needs simmerConfig.recaptchaSiteKey on a hosted page.');
   } else if (cfg.appCheckDebugToken) {
     console.warn('[simmer] appCheckDebugToken is ignored outside localhost (it would be public).');
   }
-  return initializeAppCheck(app, {
-    provider: new ReCaptchaV3Provider(cfg.recaptchaSiteKey || 'debug-provider-in-use'),
-    isTokenAutoRefreshEnabled: true
-  });
+  // In debug mode the SDK uses the debug token and never calls the provider. On localhost/extension we
+  // use a no-op CustomProvider so no reCAPTCHA script is injected (MV3 forbids remote code).
+  const provider = isLocal || isExtension
+    ? new CustomProvider({ getToken: () => Promise.reject(new Error('Debug-token mode: provider unused.')) })
+    : new ReCaptchaV3Provider(cfg.recaptchaSiteKey);
+  return initializeAppCheck(app, { provider, isTokenAutoRefreshEnabled: true });
 }
 
 /** Low thinking keeps cloud latency demo-friendly. '' disables the override (model default). */

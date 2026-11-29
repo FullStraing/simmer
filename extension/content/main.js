@@ -1,0 +1,232 @@
+// Content controller: watches the focused editor, scores every keystroke locally, asks the engine
+// (Firebase AI Logic via background → offscreen) on pauses, and guards the site's send gesture.
+
+import { scoreLexicon } from '../core/lexicon.js';
+import { resolveHeat, HOT_THRESHOLD } from '../core/validate.js';
+import { siteFor, isSendKey, isEligibleEditor } from './sites.js';
+import { findEditor, editorFacts, getText, replaceText } from './editor.js';
+import { createView } from './view.js';
+
+const CHECK_DEBOUNCE_MS = 700;
+const GUARD_SECONDS = 5;
+const BYPASS_MS = 20000;
+const POSITION_MS = 400;
+const GUARD_EVENTS = Object.freeze(['pointerdown', 'mousedown', 'mouseup', 'click']);
+
+const IDLE_REWRITE = Object.freeze({ status: 'idle' });
+const INITIAL = Object.freeze({
+  text: '', lastAi: null, source: 'local', modelName: '', ms: undefined,
+  reason: 'Every pause in typing is checked. On-device when possible.',
+  audience: 'coworker', cardOpen: false, rewrite: IDLE_REWRITE,
+  guard: Object.freeze({ open: false, secondsLeft: 0 }), notice: ''
+});
+
+export async function start({ siteId } = {}) {
+  const site = siteId ? { ...siteFor('localhost'), id: siteId } : siteFor(location.hostname);
+  const stored = await chrome.storage.local.get(['enabled', `audience:${site.id}`]);
+  let enabled = stored.enabled !== false;
+  let state = Object.freeze({ ...INITIAL, audience: stored[`audience:${site.id}`] || site.audience });
+  let active = null;
+  let checkTimer = null;
+  let guardTimer = null;
+  let seq = 0;
+  let bypassUntil = 0;
+
+  const setState = (patch) => { state = Object.freeze({ ...state, ...patch }); };
+  const view = createView({
+    onToggle: () => { setState({ cardOpen: !state.cardOpen, notice: '' }); render(); if (state.cardOpen) view.focusCard(); },
+    onClose: closeCard,
+    onAudience: (audience) => {
+      setState({ audience, lastAi: null });
+      chrome.storage.local.set({ [`audience:${site.id}`]: audience });
+      onText();
+    },
+    onCoolDown: coolDown,
+    onReplace: (i) => applyVersion(i),
+    onCopy: (i) => copyVersion(i),
+    onGuardCool: () => { stopGuard(); coolDown(); },
+    onGuardSend: () => {
+      stopGuard();
+      bypassUntil = Date.now() + BYPASS_MS;
+      setState({ notice: 'Send unlocked for 20 s: press Send (or Enter) again.' });
+      render();
+      active?.focus();
+    }
+  });
+
+  // ---------- derived ----------
+  const heatNow = () => resolveHeat(state.lastAi, scoreLexicon(state.text), state.text);
+  const viewState = () => {
+    const h = heatNow();
+    return { ...state, heat: h.heat, tone: h.tone, flags: h.flags, tip: h.tip, canRewrite: state.text.trim().length >= 12 };
+  };
+  const rect = () => (active?.isConnected ? active.getBoundingClientRect() : null);
+  function render() { view.render(viewState(), rect()); }
+
+  // ---------- engine ----------
+  async function send(type, payload) {
+    try {
+      return await chrome.runtime.sendMessage({ type, payload });
+    } catch (error) {
+      const stale = /context invalidated/i.test(String(error?.message));
+      return { error: stale ? 'Simmer was updated. Reload this page to reconnect.' : 'Simmer engine is unavailable right now.' };
+    }
+  }
+
+  async function runCheck(mySeq) {
+    const text = state.text;
+    if (mySeq !== seq || !text.trim()) return;
+    const res = await send('simmer:check', { text, audience: state.audience });
+    if (mySeq !== seq || text !== state.text) return; // superseded by newer typing
+    if (res?.error) { setState({ source: 'error', reason: res.error }); render(); return; }
+    if (res.source === 'defer') {
+      setState({ source: 'local', reason: res.reason });
+      checkTimer = setTimeout(() => runCheck(mySeq), res.deferMs);
+    } else {
+      setState({
+        lastAi: res.ai ? Object.freeze({ text, result: res.ai }) : state.lastAi,
+        source: res.source, modelName: res.modelName || '', ms: res.ms, reason: res.reason
+      });
+    }
+    render();
+  }
+
+  function onText() {
+    if (!active || !enabled) return;
+    seq += 1;
+    clearTimeout(checkTimer);
+    const text = getText(active);
+    setState({ text, source: text.trim() ? 'pending' : 'local', notice: '' });
+    render();
+    if (text.trim()) {
+      const mySeq = seq;
+      checkTimer = setTimeout(() => runCheck(mySeq), CHECK_DEBOUNCE_MS);
+    }
+  }
+
+  // ---------- rewrite ----------
+  async function coolDown() {
+    if (state.rewrite.status === 'loading' || !state.text.trim()) return;
+    setState({ cardOpen: true, rewrite: Object.freeze({ status: 'loading' }), notice: '' });
+    render();
+    const res = await send('simmer:rewrite', { text: state.text, audience: state.audience });
+    setState({
+      rewrite: res?.error
+        ? Object.freeze({ status: 'error', error: res.error })
+        : Object.freeze({ status: 'done', ...res.result, source: res.source, modelName: res.modelName, ms: res.ms, reason: res.reason })
+    });
+    render();
+  }
+
+  async function applyVersion(i) {
+    const version = state.rewrite.versions?.[i];
+    if (!version || !active) return;
+    const outcome = await replaceText(active, version.text);
+    const notice = outcome === 'replaced' ? 'Replaced. Watch the heat drop.'
+      : outcome === 'copied' ? 'This editor blocked direct insertion. Copied: press ⌘V / Ctrl+V to paste.'
+        : 'Could not insert the text. Use Copy instead.';
+    setState({ lastAi: null, rewrite: IDLE_REWRITE });
+    onText();
+    setState({ notice, cardOpen: true });
+    render();
+  }
+
+  async function copyVersion(i) {
+    const version = state.rewrite.versions?.[i];
+    if (!version) return;
+    try {
+      await navigator.clipboard.writeText(version.text);
+      setState({ notice: 'Copied.' });
+    } catch {
+      setState({ notice: 'Copy failed: select the text and copy it.' });
+    }
+    render();
+  }
+
+  // ---------- guard ----------
+  function closeCard() {
+    stopGuard();
+    setState({ cardOpen: false, notice: '' });
+    render();
+    active?.focus();
+  }
+
+  function stopGuard() {
+    clearInterval(guardTimer);
+    setState({ guard: Object.freeze({ open: false, secondsLeft: 0 }) });
+  }
+
+  function openGuard() {
+    if (state.guard.open) return;
+    let left = GUARD_SECONDS;
+    setState({ cardOpen: true, notice: '', guard: Object.freeze({ open: true, secondsLeft: left }) });
+    render();
+    guardTimer = setInterval(() => {
+      left -= 1;
+      setState({ guard: Object.freeze({ open: true, secondsLeft: Math.max(0, left) }) });
+      render();
+      if (left <= 0) clearInterval(guardTimer);
+    }, 1000);
+  }
+
+  const shouldBlock = () => enabled && active && state.text.trim() && heatNow().heat >= HOT_THRESHOLD && Date.now() > bypassUntil;
+
+  function block(e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openGuard();
+  }
+
+  // ---------- wiring ----------
+  function activate(el) {
+    if (el === active) return;
+    active = el;
+    setState({ lastAi: null, rewrite: IDLE_REWRITE, cardOpen: false });
+    onText();
+  }
+
+  document.addEventListener('focusin', (e) => {
+    const el = findEditor(e.composedPath()[0]);
+    if (el && isEligibleEditor(editorFacts(el))) activate(el);
+  }, true);
+
+  document.addEventListener('input', (e) => {
+    if (active && (e.target === active || active.contains(e.target))) onText();
+  }, true);
+
+  window.addEventListener('keydown', (e) => {
+    const inEditor = active && (e.target === active || active.contains(e.target));
+    const inSimmer = e.composedPath().some((n) => n instanceof Element && n.tagName === 'SIMMER-ROOT');
+    if (e.key === 'Escape' && state.cardOpen && (inEditor || inSimmer || e.target === document.body)) {
+      e.stopPropagation();
+      closeCard();
+      return;
+    }
+    if (!inEditor || !isSendKey(site, e)) return;
+    if (shouldBlock()) block(e);
+    else if (Date.now() <= bypassUntil) { bypassUntil = 0; setState({ notice: '' }); }
+  }, true);
+
+  if (site.sendButton) {
+    GUARD_EVENTS.forEach((type) => window.addEventListener(type, (e) => {
+      const button = e.target instanceof Element ? e.target.closest(site.sendButton) : null;
+      if (!button) return;
+      if (shouldBlock()) block(e);
+      else if (type === 'click' && Date.now() <= bypassUntil) bypassUntil = 0;
+    }, true));
+  }
+
+  const reposition = () => {
+    if (active && !active.isConnected) { active = null; setState({ ...INITIAL, audience: state.audience }); }
+    view.reposition(rect(), viewState());
+  };
+  window.addEventListener('scroll', reposition, true);
+  window.addEventListener('resize', reposition);
+  setInterval(reposition, POSITION_MS);
+
+  chrome.storage.onChanged.addListener((changes) => {
+    if (!changes.enabled) return;
+    enabled = changes.enabled.newValue !== false;
+    if (!enabled) { active = null; setState({ ...INITIAL, audience: state.audience }); render(); }
+  });
+}
