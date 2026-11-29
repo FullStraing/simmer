@@ -56,11 +56,15 @@ export function renderNanoBanner(nanoStatus, configured, progress) {
   const show = configured && (nanoStatus === 'downloadable' || nanoStatus === 'downloading');
   els.nanoBanner.hidden = !show;
   if (!show) return;
-  els.enableNano.hidden = nanoStatus === 'downloading';
-  els.nanoProgress.hidden = nanoStatus !== 'downloading';
+  const downloading = nanoStatus === 'downloading';
+  // While Chrome downloads in the background (e.g. started before a restart) we have no
+  // progress events until a click attaches a monitor, so offer that click.
+  els.enableNano.hidden = downloading && Boolean(progress);
+  els.enableNano.textContent = downloading ? 'Show progress' : 'Enable on-device AI';
+  els.nanoProgress.hidden = !downloading || !progress;
   els.nanoProgressFill.style.width = `${progress || 0}%`;
-  els.nanoBannerText.textContent = nanoStatus === 'downloading'
-    ? `Downloading Gemini Nano… ${progress ? `${progress}%` : ''} Checks use the cloud until it's ready.`
+  els.nanoBannerText.textContent = downloading
+    ? `Downloading Gemini Nano… ${progress ? `${progress}%` : '(chrome://on-device-internals shows details)'} Checks use the cloud until it's ready.`
     : 'Gemini Nano can run on this device: instant, free and private checks.';
 }
 

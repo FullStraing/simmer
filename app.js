@@ -213,9 +213,19 @@ function stopPolling() {
   nanoPoller = null;
 }
 
+function startPolling() {
+  nanoPolls = 0;
+  if (!nanoPoller) nanoPoller = setInterval(refreshNano, NANO_POLL_MS);
+}
+
 async function refreshNano() {
+  const previous = state.nanoStatus;
   const nanoStatus = await detectNano();
   setState({ nanoStatus });
+  if (nanoStatus === 'available' && (previous === 'downloading' || previous === 'downloadable')) {
+    ui.toast('Gemini Nano is ready. Checks now run on this device.');
+    scheduleCheck();
+  }
   renderChrome();
   nanoPolls += 1;
   if (nanoStatus === 'available' || nanoStatus === 'unavailable' || nanoStatus === 'unsupported' || nanoPolls > NANO_POLL_MAX) stopPolling();
@@ -227,12 +237,10 @@ async function enableNano() {
   if (!ai || ['available', 'unavailable', 'unsupported'].includes(state.nanoStatus)) return;
   setState({ nanoStatus: 'downloading' });
   renderChrome();
-  nanoPolls = 0;
-  if (!nanoPoller) nanoPoller = setInterval(refreshNano, NANO_POLL_MS);
+  startPolling();
   try {
     await ai.initDevice((pct) => { setState({ downloadProgress: pct }); renderChrome(); });
     await refreshNano();
-    if (state.nanoStatus === 'available') ui.toast('Gemini Nano is ready. Checks now run on this device.');
   } catch (error) {
     console.error('[simmer] Gemini Nano download failed', error);
     stopPolling();
@@ -294,6 +302,8 @@ async function boot() {
       els.setupBanner.textContent = `Firebase AI Logic could not start: ${error.message}. Running on local rules only.`;
     }
   }
+  // Chrome may already be downloading Nano (e.g. started before a restart): watch for it to finish.
+  if (state.nanoStatus === 'downloading' || state.nanoStatus === 'downloadable') startPolling();
   if (draftText().trim()) scheduleCheck(); // text typed before boot finished
   renderChrome();
 }

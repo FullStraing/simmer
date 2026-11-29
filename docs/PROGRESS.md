@@ -58,3 +58,8 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 - Registered an App Check debug token via `firebase appcheck:debugtokens:create` (stored only in the local gitignored config, used only on localhost).
 - Live results: check `gemini-3.5-flash-lite` 1.0–4.3 s; rewrite with `gemini-3.5-flash` took 19–26 s → switched the default rewrite model to `gemini-3.5-flash-lite` (~1.4 s, good quality). Added configurable `thinkingConfig.thinkingLevel` (check MINIMAL, rewrite LOW). Tightened the rewrite prompt so all versions read calm.
 - Console shows two unexplained 403s on page load (calls still succeed) — likely a non-AI Firebase endpoint; investigate only if something breaks.
+
+### 2026-11-28 — Session 1, part 4: Nano download already in progress
+- User's Chrome reported `downloading` after a restart (download started before relaunch). The app showed an empty progress bar and would never notice completion.
+- Fix: poll Nano status from boot while `downloading`/`downloadable`; banner shows a **Show progress** button (click → `initializeDeviceModel` attaches a monitor; SDK calls `create()` for DOWNLOADING too); toast + re-check when Nano becomes ready.
+- Tip for humans: `chrome://on-device-internals` shows model download status; Chrome needs ~22 GB free disk.
