@@ -8,7 +8,7 @@
 // Every response carries `inferenceSource`, which the UI shows as the path badge.
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js';
+import { initializeAppCheck, ReCaptchaV3Provider, CustomProvider, getToken } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js';
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js';
 import { getRemoteConfig, fetchAndActivate, getAll } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-remote-config.js';
 import { CHECK_SCHEMA, REWRITE_SCHEMA } from './schemas.js';
@@ -128,7 +128,9 @@ export async function createAiClient(firebaseConfig, simmerConfig) {
   let app;
   try {
     app = initializeApp(firebaseConfig);
-    setUpAppCheck(app, local);
+    const appCheck = setUpAppCheck(app, local);
+    // Warm-up: fetch the App Check token now so the first cloud call doesn't pay for it (~10 s → ~1 s).
+    getToken(appCheck).catch((error) => console.warn('[simmer] App Check warm-up failed', error));
   } catch (error) {
     console.error('[simmer] Firebase init failed', error);
     throw new Error(`Firebase setup failed: ${error.message}`);

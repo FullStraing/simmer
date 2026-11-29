@@ -4,8 +4,8 @@ export const NANO_TEXT = Object.freeze({
   available: ['ok', 'Ready'],
   downloadable: ['warn', 'Not downloaded'],
   downloading: ['warn', 'Downloading…'],
-  unavailable: ['off', 'Not supported on this device'],
-  unsupported: ['off', 'Needs desktop Chrome 139+'],
+  unavailable: ['off', 'Not available here'],
+  unsupported: ['off', 'Needs Chrome 139+'],
   checking: ['', 'Checking…']
 });
 

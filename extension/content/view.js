@@ -38,6 +38,9 @@ export function createView(handlers) {
   root.append(pill, card, live);
   document.documentElement.append(host);
   let lastLevel = '';
+  let lastRewriteStatus = 'idle';
+  let lastGuardOpen = false;
+  const logo = chrome.runtime.getURL('icons/icon32.png');
 
   function renderPill(s) {
     const level = heatLevel(s.heat);
@@ -89,7 +92,7 @@ export function createView(handlers) {
       Object.keys(AUDIENCES).map((k) => h('option', { value: k, selected: k === s.audience }, `To: ${AUDIENCE_LABEL[k]}`)));
     card.dataset.level = level;
     card.replaceChildren(...[
-      h('div', { class: 'head' }, h('span', { class: 'brand' }, '🫖 Simmer'), select,
+      h('div', { class: 'head' }, h('span', { class: 'brand' }, h('img', { src: logo, alt: '', width: 18, height: 18 }), 'Simmer'), select,
         h('button', { class: 'x', type: 'button', 'aria-label': 'Close', onclick: handlers.onClose }, '×')),
       guardBlock(s),
       h('div', { class: 'big' }, h('span', { class: 'n' }, String(s.heat)), h('span', { class: 'lbl' }, `${HEAT_LABEL[level]} · ${TONE_LABEL[s.tone] || ''}`)),
@@ -106,6 +109,14 @@ export function createView(handlers) {
       s.notice ? h('p', { class: 'notice', role: 'status' }, s.notice) : null,
       h('p', { class: 'foot' }, 'Drafts are never stored. Esc closes.')
     ].flat().filter(Boolean));
+    // When rewrites arrive, bring them into view inside the card (they can be below the fold).
+    if (s.rewrite.status !== lastRewriteStatus && (s.rewrite.status === 'done' || s.rewrite.status === 'loading')) {
+      const target = card.querySelector('.versions, .skeleton');
+      if (target) card.scrollTop = Math.max(0, target.offsetTop - 90);
+    }
+    lastRewriteStatus = s.rewrite.status;
+    if (s.guard.open && !lastGuardOpen) card.scrollTop = 0; // the guard banner sits at the top
+    lastGuardOpen = s.guard.open;
   }
 
   function position(rect, s) {

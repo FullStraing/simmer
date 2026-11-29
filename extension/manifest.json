@@ -38,7 +38,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["content/*.js", "core/lexicon.js", "core/validate.js", "core/schemas.js", "core/format.js"],
+      "resources": ["content/*.js", "icons/icon32.png", "core/lexicon.js", "core/validate.js", "core/schemas.js", "core/format.js"],
       "matches": [
         "https://mail.google.com/*",
         "https://app.slack.com/*",

@@ -82,13 +82,15 @@ export function mergeHeat(ai, lexicon) {
   return Math.max(ai.heat, floor);
 }
 
+/** AI flags first; drop exact duplicates and any phrase already contained in a longer kept phrase. */
 function mergeFlags(aiFlags, lexFlags) {
-  const seen = new Set();
-  return [...aiFlags, ...lexFlags].filter((f) => {
-    const key = f.phrase.toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
+  const all = [...aiFlags, ...lexFlags];
+  const lower = all.map((f) => f.phrase.toLowerCase());
+  return all.filter((f, i) => {
+    const key = lower[i];
+    const duplicate = lower.indexOf(key) !== i;
+    const contained = lower.some((other, j) => j !== i && other.length > key.length && other.includes(key));
+    return !duplicate && !contained;
   });
 }
 

@@ -36,7 +36,8 @@ export const CSS = `
   box-shadow: 0 18px 50px rgba(0,0,0,.22); font-size: 13px; line-height: 1.45;
 }
 .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.brand { font-weight: 800; font-size: 14px; flex: 1; }
+.brand { font-weight: 800; font-size: 14px; flex: 1; display: inline-flex; align-items: center; gap: 6px; }
+.brand img { border-radius: 5px; }
 select { font: inherit; font-size: 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }
 .x { border: none; background: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 4px; }
 .big { display: flex; align-items: baseline; gap: 8px; }

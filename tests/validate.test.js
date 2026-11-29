@@ -94,6 +94,14 @@ test('resolveHeat merges AI and lexicon flags without duplicates and handles emp
   assert.equal(resolveHeat(null, lex, text).heat, 20);
 });
 
+test('resolveHeat drops a flag contained in a longer flag ("Seriously?" inside "Seriously?!")', () => {
+  const text = 'Seriously?! Per my last email.';
+  const lex = { heat: 40, tone: 'angry', flags: [{ phrase: 'Seriously?', why: 'lex' }, { phrase: '?!', why: 'punct' }] };
+  const ai = { text, result: { heat: 70, tone: 'angry', flags: [{ phrase: 'Seriously?!', why: 'ai' }, { phrase: 'Per my last email', why: 'pa' }], tip: '' } };
+  const phrases = resolveHeat(ai, lex, text).flags.map((f) => f.phrase);
+  assert.deepEqual(phrases, ['Seriously?!', 'Per my last email']);
+});
+
 test('parsed results are deeply frozen', () => {
   const r = parseCheckResult(JSON.stringify({ heat: 50, tone: 'angry', flags: [{ phrase: 'ridiculous', why: 'x' }], tip: '' }), draft);
   assert.ok(Object.isFrozen(r.flags));
