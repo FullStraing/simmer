@@ -1,0 +1,13 @@
+# Local Firebase config (copy from firebase-config.example.js)
+firebase-config.js
+
+# Firebase CLI
+.firebase/
+.firebaserc
+firebase-debug.log*
+
+# OS / editor
+.DS_Store
+node_modules/
+coverage/
+.claude/settings.local.json

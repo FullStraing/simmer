@@ -1,0 +1,117 @@
+// The ONLY module that talks to Firebase. All AI inference goes through Firebase AI Logic.
+//
+// GenerativeModel instances, one per (task × privacy) pair (+ checkCloudOnly for the `?nano=off` demo):
+//   checkHybrid    PREFER_ON_DEVICE  → Gemini Nano; SDK falls back to cloud flash-lite
+//   checkPrivate   ONLY_ON_DEVICE    → Gemini Nano or error (private mode never touches the cloud)
+//   rewriteHybrid  PREFER_IN_CLOUD   → cloud Gemini Flash; SDK falls back to Nano on network errors
+//   rewritePrivate ONLY_ON_DEVICE    → Gemini Nano only
+// Every response carries `inferenceSource`, which the UI shows as the path badge.
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js';
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js';
+import { CHECK_SCHEMA, REWRITE_SCHEMA } from './schemas.js';
+import { buildCheckPrompt, buildRewritePrompt, byteLength } from './prompts.js';
+import { normalizeSource } from './router.js';
+import { ON_DEVICE_IO } from './env.js';
+
+const TIMEOUT_MS = Object.freeze({ check: 20000, rewrite: 45000 });
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function setUpAppCheck(app, cfg) {
+  const isLocal = LOCAL_HOSTS.has(self.location.hostname);
+  if (isLocal || cfg.appCheckDebugToken) {
+    // Debug provider: prints a token in DevTools to register in the Firebase console.
+    self.FIREBASE_APPCHECK_DEBUG_TOKEN = cfg.appCheckDebugToken || true;
+  } else if (!cfg.recaptchaSiteKey) {
+    throw new Error('App Check needs simmerConfig.recaptchaSiteKey (or appCheckDebugToken) on a hosted page.');
+  }
+  return initializeAppCheck(app, {
+    provider: new ReCaptchaV3Provider(cfg.recaptchaSiteKey || 'debug-provider-in-use'),
+    isTokenAutoRefreshEnabled: true
+  });
+}
+
+function buildModels(ai, cfg) {
+  const checkDevice = { createOptions: ON_DEVICE_IO, promptOptions: { responseConstraint: CHECK_SCHEMA } };
+  const checkCloud = {
+    model: cfg.checkModel,
+    generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: CHECK_SCHEMA }
+  };
+  const rewriteDevice = { createOptions: ON_DEVICE_IO, promptOptions: { responseConstraint: REWRITE_SCHEMA } };
+  const rewriteCloud = {
+    model: cfg.rewriteModel,
+    generationConfig: { temperature: 0.7, responseMimeType: 'application/json', responseSchema: REWRITE_SCHEMA }
+  };
+  return Object.freeze({
+    checkHybrid: getGenerativeModel(ai, { mode: InferenceMode.PREFER_ON_DEVICE, onDeviceParams: checkDevice, inCloudParams: checkCloud }),
+    checkPrivate: getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: checkDevice, inCloudParams: checkCloud }),
+    checkCloudOnly: getGenerativeModel(ai, { mode: InferenceMode.ONLY_IN_CLOUD, inCloudParams: checkCloud }),
+    rewriteHybrid: getGenerativeModel(ai, { mode: InferenceMode.PREFER_IN_CLOUD, onDeviceParams: rewriteDevice, inCloudParams: rewriteCloud }),
+    rewritePrivate: getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE, onDeviceParams: rewriteDevice, inCloudParams: rewriteCloud })
+  });
+}
+
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Request timed out after ${ms / 1000}s`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+async function run(model, prompt, timeoutMs, cloudModelName) {
+  const started = performance.now();
+  const result = await withTimeout(model.generateContent(prompt, { timeout: timeoutMs }), timeoutMs);
+  const source = normalizeSource(result.response.inferenceSource);
+  return Object.freeze({
+    text: result.response.text(),
+    source,
+    modelName: source === 'device' ? 'Gemini Nano' : cloudModelName,
+    ms: Math.round(performance.now() - started),
+    bytesToCloud: source === 'cloud' ? byteLength(prompt) : 0
+  });
+}
+
+/**
+ * @param {object} firebaseConfig
+ * @param {object} simmerConfig
+ */
+export function createAiClient(firebaseConfig, simmerConfig) {
+  const cfg = Object.freeze({ checkModel: 'gemini-3.5-flash-lite', rewriteModel: 'gemini-3.5-flash', ...simmerConfig });
+  let app;
+  try {
+    app = initializeApp(firebaseConfig);
+    setUpAppCheck(app, cfg);
+  } catch (error) {
+    console.error('[simmer] Firebase init failed', error);
+    throw new Error(`Firebase setup failed: ${error.message}`);
+  }
+  const ai = getAI(app, { backend: new GoogleAIBackend() });
+  const models = buildModels(ai, cfg);
+  let deviceInitStarted = false;
+
+  return Object.freeze({
+    cfg,
+
+    /** Must be called from a user gesture (click / keydown). Starts the Nano download if needed. */
+    initDevice(onProgress) {
+      if (deviceInitStarted) return Promise.resolve();
+      deviceInitStarted = true;
+      const progress = (v) => onProgress?.(Math.round(v * 1000) / 10);
+      return Promise.allSettled(Object.values(models).map((m) => m.initializeDeviceModel(progress)))
+        .then((results) => results.filter((r) => r.status === 'rejected').forEach((r) => console.warn('[simmer] initializeDeviceModel', r.reason)));
+    },
+
+    /** forceCloud is only used by the `?nano=off` demo switch (see env.js). */
+    check(draft, audience, { privateMode, forceCloud = false }) {
+      const model = privateMode ? models.checkPrivate : forceCloud ? models.checkCloudOnly : models.checkHybrid;
+      return run(model, buildCheckPrompt(draft, audience), TIMEOUT_MS.check, cfg.checkModel);
+    },
+
+    rewrite(draft, audience, context, { privateMode }) {
+      const model = privateMode ? models.rewritePrivate : models.rewriteHybrid;
+      return run(model, buildRewritePrompt(draft, audience, context), TIMEOUT_MS.rewrite, cfg.rewriteModel);
+    }
+  });
+}

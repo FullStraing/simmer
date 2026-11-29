@@ -1,0 +1,93 @@
+# AGENTS.md — handoff guide for any AI agent (or human) picking up Simmer
+
+Read this file first. It is the single source of truth for project state, rules and next steps.
+Then read `docs/PROGRESS.md` (session log + current status) before changing anything.
+
+## 1. What this is
+
+**Simmer** — *"Simmer warns you, privately on your device, before you send a message you'll regret."*
+
+Entry for the **#BuildHybridAI 2026** hackathon (Devpost, Firebase/Google).
+- Hackathon page: https://firebasehybridaihackathon.devpost.com/
+- **Deadline: Mon Nov 30 2026, 2:00 PM Pacific Time.** Judging Dec 10–16.
+- Platform category: **Web (Chrome)**.
+- Judging criteria: Technological Implementation · Design · Potential Impact · Quality of the Idea.
+- Hard requirements: Firebase AI Logic actually called at runtime, App Check (debug tokens OK),
+  public repo with an OSI license visible on GitHub (we use Apache-2.0), demo video ≤ 3 min on YouTube,
+  English text description, free to use. No production keys / secrets / PII in the repo.
+
+## 2. Why hybrid matters here (the core idea — do not dilute it)
+
+A tone check runs on **every pause in typing**. That is hundreds of model calls per day per user.
+It is only viable **on-device** (Gemini Nano: $0, ~instant, the draft never leaves the laptop).
+The **cloud** is used for (a) a hard-throttled fallback when Nano is missing and (b) the rare,
+user-triggered heavy **rewrite** where quality matters. Every request shows a badge with the real
+`response.inferenceSource` and a human-readable reason.
+
+| Task | Inference mode | Cloud model | Why |
+|---|---|---|---|
+| Tone check (default) | `PREFER_ON_DEVICE` | `gemini-3.5-flash-lite` | Frequent → Nano; cloud fallback throttled to 1 call / 6 s |
+| Tone check (Private mode) | `ONLY_ON_DEVICE` | — | Draft must never leave the device; no Nano → local rules |
+| Rewrite "Cool it down" | `PREFER_IN_CLOUD` | `gemini-3.5-flash` | Rare + quality-critical → cloud; SDK falls back to Nano when offline |
+| Rewrite (Private mode) | `ONLY_ON_DEVICE` | — | Same privacy promise |
+| Every keystroke | none (deterministic lexicon) | — | 0 ms floor; works offline and without Firebase |
+
+## 3. Run it
+
+```bash
+cp firebase-config.example.js firebase-config.js   # then paste real values (see README)
+npm start                                          # static server on http://localhost:5173
+npm test                                           # unit tests (node --test, no deps)
+npm run coverage                                   # coverage report
+```
+No build step. Firebase JS SDK **13.4.0** is imported from `https://www.gstatic.com/firebasejs/13.4.0/…`.
+Without `firebase-config.js` the app still runs on local rules and shows a setup banner.
+
+Note for agents in the Claude desktop app: a preview server started from `~/Desktop` may hang on macOS
+folder permissions. Workaround used so far: rsync the project to a temp folder and serve that copy.
+
+## 4. File map
+
+| Path | Role |
+|---|---|
+| `index.html` | Markup only. Loads `app.js` as an ES module. |
+| `styles.css` | All styling. Light theme, CSS variables at top. |
+| `app.js` | Controller: state, debounce/in-flight logic, events, boot. |
+| `js/ai.js` | **The only file that imports Firebase.** App Check + 4 GenerativeModel instances + `check()`/`rewrite()`/`initDevice()`. |
+| `js/router.js` | Pure: decides device / cloud / local and the reason text. |
+| `js/lexicon.js` | Pure: deterministic instant heat score + flagged phrases. |
+| `js/validate.js` | Pure: parse/clamp model JSON, drop invented phrases, merge AI + lexicon heat. |
+| `js/prompts.js` | Pure: prompt builders + byte counter for the "sent to cloud" ledger. |
+| `js/schemas.js` | Pure: JSON schemas shared by on-device `responseConstraint` and cloud `responseSchema`. |
+| `js/format.js` | Pure: heat levels, highlight segmentation, friendly error messages. |
+| `js/env.js` | Nano availability probe, config loader (no Firebase import → app boots offline). |
+| `js/ui.js` | DOM rendering (textContent only). |
+| `js/samples.js` | Demo drafts + typing animation. |
+| `tests/*.test.js` | Unit tests for every pure module. |
+| `firebase-config.example.js` | Config template. Real `firebase-config.js` is **gitignored**. |
+| `firebase.json` | Firebase Hosting config (deploy the folder as-is). |
+| `docs/` | Ideas, architecture, decisions, progress log, Devpost text, demo script, checklist. |
+
+## 5. Invariants (do not break)
+
+1. **All AI inference goes through Firebase AI Logic in `js/ai.js`.** Never call `LanguageModel.prompt()` or a Gemini REST API directly. (`env.js` only calls `LanguageModel.availability()` for the status pill.)
+2. **Private mode never sends a draft to the cloud** (ONLY_ON_DEVICE models or local rules).
+3. **User text reaches the DOM only via `textContent`/`createTextNode`.** No `innerHTML` with user or model text.
+4. **Model output is untrusted**: always go through `validate.js` (clamp, enum check, flags must literally appear in the draft).
+5. **Drafts are never persisted** (no localStorage/Firestore for message text). Only the private-mode toggle is stored.
+6. **No secrets in git.** `firebase-config.js` stays gitignored. Never commit App Check debug tokens.
+7. `initializeDeviceModel()` is only called from a user gesture (Chrome user-activation rule).
+8. Badges show the **real** `inferenceSource`, never the planned route.
+
+## 6. Conventions
+
+- Vanilla JS ES modules, no framework, no bundler. Keep files < 400 lines, functions < 50 lines.
+- Immutability: state updates via `setState({...})` creating a new frozen object; pure modules return frozen objects.
+- TDD for pure logic: add/adjust a test in `tests/` first, see it fail, implement, `npm test`.
+- No `console.log` (use `console.warn`/`console.error` for real problems, prefixed `[simmer]`).
+- Commits: conventional (`feat:`, `fix:`, `docs:`, `test:`, `chore:`). Push to `origin main`.
+- After each work session: append to `docs/PROGRESS.md` (what changed, what was verified, what is next).
+
+## 7. Current status and next steps
+
+See `docs/PROGRESS.md` → "Current status" and "Next steps". Manual tasks for the human are in `docs/CHECKLIST.md`.

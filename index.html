@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simmer — cool down before you send</title>
+  <meta name="description" content="Simmer warns you, privately and on-device, before you send a message you'll regret. Built with Firebase AI Logic hybrid inference." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🫖</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">🫖</span>
+      <div>
+        <h1>Simmer</h1>
+        <p class="tagline">Catches the message you'll regret — <strong>while you type</strong>, on your device.</p>
+      </div>
+    </div>
+    <div class="status" aria-live="polite">
+      <span id="nano-pill" class="pill pill-muted" title="On-device model status">Nano: checking…</span>
+      <span id="cloud-pill" class="pill pill-muted" title="Cloud model status">Cloud: checking…</span>
+      <label class="switch" title="Private mode: drafts never leave this device">
+        <input id="private-toggle" type="checkbox" />
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+        <span class="switch-label">Private mode</span>
+      </label>
+    </div>
+  </header>
+
+  <div id="setup-banner" class="banner" hidden>
+    <strong>Firebase is not configured.</strong>
+    Simmer is running on local rules only. Copy <code>firebase-config.example.js</code> to <code>firebase-config.js</code>, paste your config, and reload. See the README.
+  </div>
+  <div id="nano-banner" class="banner banner-info" hidden>
+    <span id="nano-banner-text">Gemini Nano can run on this device.</span>
+    <button id="btn-enable-nano" class="btn btn-small" type="button">Enable on-device AI</button>
+    <span id="nano-progress" class="progress" hidden><span id="nano-progress-fill"></span></span>
+  </div>
+
+  <main class="layout">
+    <section class="card compose" aria-labelledby="compose-title">
+      <div class="card-head">
+        <h2 id="compose-title">Write your message</h2>
+        <label class="audience">To
+          <select id="audience">
+            <option value="coworker">a coworker</option>
+            <option value="boss">my manager</option>
+            <option value="client">a client</option>
+            <option value="family">my partner / family</option>
+            <option value="friend">a friend</option>
+          </select>
+        </label>
+      </div>
+
+      <details class="context">
+        <summary>Replying to something? <span class="muted">(optional, improves the rewrite)</span></summary>
+        <textarea id="context" rows="3" maxlength="1500" placeholder="Paste the message you're replying to…"></textarea>
+      </details>
+
+      <textarea id="draft" rows="9" maxlength="3000" placeholder="Type the message you're about to send…" aria-describedby="char-count"></textarea>
+      <div class="compose-meta">
+        <span id="char-count" class="muted">0 / 3000</span>
+        <div class="samples" role="group" aria-label="Try a sample">
+          <span class="muted">Try:</span>
+          <button class="chip" type="button" data-sample="slack">😤 Slack rant</button>
+          <button class="chip" type="button" data-sample="boss">🙃 Passive-aggressive</button>
+          <button class="chip" type="button" data-sample="client">📞 Support reply</button>
+          <button class="chip" type="button" data-sample="calm">🙂 Calm</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="btn-rewrite" class="btn btn-secondary" type="button" disabled>❄️ Cool it down</button>
+        <button id="btn-send" class="btn btn-primary" type="button" disabled>Send</button>
+      </div>
+      <p id="rewrite-plan" class="muted small"></p>
+    </section>
+
+    <section class="card heat" aria-labelledby="heat-title">
+      <div class="card-head">
+        <h2 id="heat-title">How it will land</h2>
+        <span id="tone-label" class="tone">—</span>
+      </div>
+      <div class="gauge" data-level="cool">
+        <div class="gauge-number"><span id="heat-value">0</span><small>/100</small></div>
+        <div class="gauge-bar" role="meter" aria-label="Message heat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="heat-meter">
+          <div id="heat-fill" class="gauge-fill"></div>
+        </div>
+        <p id="heat-label" class="gauge-label">Start typing</p>
+      </div>
+
+      <div class="path">
+        <span id="path-badge" class="badge badge-local">LOCAL RULES</span>
+        <span id="path-meta" class="muted small"></span>
+      </div>
+      <p id="path-reason" class="reason">Every pause in typing is checked. On-device when possible.</p>
+
+      <p id="tip" class="tip" hidden></p>
+      <h3 class="small-title">Hot phrases</h3>
+      <ul id="flags" class="flags"><li class="muted">None yet.</li></ul>
+      <h3 class="small-title">What they'll read</h3>
+      <div id="preview" class="preview muted">Your highlighted message appears here.</div>
+    </section>
+
+    <section id="rewrites" class="card rewrites" aria-labelledby="rewrites-title" hidden>
+      <div class="card-head">
+        <h2 id="rewrites-title">Cooler versions</h2>
+        <span id="rewrite-badge" class="badge badge-cloud">CLOUD</span>
+      </div>
+      <p id="rewrite-reason" class="reason"></p>
+      <p id="rewrite-intent" class="intent"></p>
+      <div id="rewrite-list" class="rewrite-list"></div>
+    </section>
+
+    <section class="card ledger" aria-labelledby="ledger-title">
+      <div class="card-head">
+        <h2 id="ledger-title">Routing ledger</h2>
+        <span class="muted small">Where every request ran, and why</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><span id="stat-device">0</span><small>on-device checks · $0</small></div>
+        <div class="stat"><span id="stat-cloud">0</span><small>cloud calls</small></div>
+        <div class="stat"><span id="stat-local">0</span><small>local-rule checks</small></div>
+        <div class="stat"><span id="stat-bytes">0 B</span><small>sent to cloud</small></div>
+      </div>
+      <div class="table-wrap">
+        <table class="log">
+          <thead><tr><th>Time</th><th>Task</th><th>Path</th><th>ms</th><th>Why</th></tr></thead>
+          <tbody id="log"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="guard" class="guard" aria-labelledby="guard-title">
+    <h2 id="guard-title">🫖 Hold on a second</h2>
+    <p>This message reads at <strong id="guard-heat">0</strong>/100. People rarely regret waiting ten seconds.</p>
+    <div class="guard-actions">
+      <button id="guard-cool" class="btn btn-secondary" type="button">❄️ Cool it down</button>
+      <button id="guard-send" class="btn btn-danger" type="button" disabled>Send anyway (<span id="guard-count">10</span>)</button>
+    </div>
+    <button id="guard-close" class="link" type="button">Keep editing</button>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="footer muted small">
+    Built with Firebase AI Logic hybrid inference · Gemini Nano on-device · Gemini in the cloud · App Check
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
