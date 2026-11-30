@@ -24,7 +24,7 @@ Risks for every item: `docs/RISKS.md`.
 | 12 | Fill `<…>` placeholders in `docs/SUBMISSION.md` with real numbers (Nano ms, ledger, verified sites, URLs) | A (with H's numbers) | 15 min | No placeholders left |
 | 13 | Submit on Devpost: text, platform **Web (Chrome)**, 3–5 screenshots from `docs/screenshots/`, repo/video/URL/zip links; judges-only zip link only in private testing instructions | H | 20 min | Submitted before deadline |
 | 14 | Final product-lead audit (`.claude/agents/simmer-product-lead.md`) before pressing Submit | A | 10 min | Verdict SHIP |
-| 15 | Rewrite the story for B+C ("Did you answer them?", DECISIONS #26): `docs/SUBMISSION.md`, `docs/DEMO_SCRIPT.md`, `README.md`, STRATEGY "Problem"; new screenshots of the "They asked" card | A | 45 min | No old-story text left; product-lead check |
+| 15 | ✅ Texts done 2026-11-29 (SUBMISSION, DEMO_SCRIPT, README, STRATEGY). Left: 1–2 screenshots of the "They asked" card with real Nano (Welcome demo; Playwright can't, it has no Nano) → `docs/screenshots/`, README table | H (+A to wire in) | 10 min | Screenshot in README + Devpost |
 
 ## Phase 2 — Option: iOS app (only if ≥ 12 h remain after Phase 1)
 

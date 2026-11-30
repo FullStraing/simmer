@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAsksResult, lexicalCoverage, resolveCoverage, missingAsks, keywords, MAX_ASKS } from '../js/thread.js';
+import { parseAsksResult, lexicalCoverage, resolveCoverage, missingAsks, keywords, MAX_ASKS, askSentence } from '../js/thread.js';
 
 const THEIRS = 'Hi, can you send the Q3 numbers by Friday? Also, who owns the Berlin launch now? Thanks, Dana';
 
@@ -93,4 +93,10 @@ test('numbers, amounts and phone numbers in asks are masked before anything can 
 test('asks are single-line', () => {
   const raw = JSON.stringify({ asks: [{ ask: 'Send the\nQ3 numbers' }], heat: 0 });
   assert.equal(parseAsksResult(raw, 'Send the Q3 numbers').asks[0].text, 'Send the Q3 numbers');
+});
+
+test('askSentence joins asks without doubled punctuation', () => {
+  assert.equal(askSentence(['Who owns the Berlin launch?', 'Send Q3 numbers by Friday']), 'Who owns the Berlin launch; Send Q3 numbers by Friday.');
+  assert.equal(askSentence(['Confirm the date.']), 'Confirm the date.');
+  assert.equal(askSentence([]), '');
 });

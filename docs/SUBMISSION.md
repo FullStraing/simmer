@@ -3,73 +3,90 @@
 Copy each section into the Devpost form. Replace `<…>` placeholders. Only claims backed by the code and by
 measurements in `docs/PROGRESS.md` are used here — keep it that way.
 
-**Before pasting:** fill the `<…>` items from CHECKLIST A–C. If the on-device badge was never seen in the
-extension, do not submit the "Extension architecture" paragraph as-is. Add the measured Nano latency and a real
-ledger ("N on-device checks · $0 · 0 B") to "How we built it". Put the judges-only zip link (if any) ONLY in the
-private testing-instructions field, never in the public text.
+**Before pasting:** fill the `<…>` items from CHECKLIST A–C and ROADMAP #4. If a site was not verified by hand, say
+"supported" not "works". Add real ledger numbers from the popup (on-device checks, cloud calls, bytes sent to cloud, and
+"Their messages read on-device: N · X B, none sent."). Put the judges-only zip link (if any) ONLY in the private testing-instructions field.
 
 **Project name:** Simmer
-**Tagline (≤ 200 chars):** Simmer warns you, privately on your device, before you send a message you'll regret.
-**Platform:** Web (Chrome) — Chrome extension + web app/PWA
-**Try it:** `<hosted URL>` (web, zero install) · **Extension:** `<release zip URL>` · **Code:** https://github.com/FullStraing/simmer · **Video:** `<YouTube URL>`
+**Tagline (≤ 200 chars):** Before you hit Send, Simmer tells you what you forgot to answer and how your reply will land, reading their message only on your device.
+**Platform:** Web (Chrome): Chrome extension + web app/PWA
+**Try it:** `<hosted URL>` (web, zero install) · **Code:** https://github.com/FullStraing/simmer · **Video:** `<YouTube URL>`
 
 ---
 
 ## Inspiration
-Everyone has sent a message they regret: the 11 pm Slack reply, the "per my last email", the support answer written
-after the fifth angry ticket. Tone tools exist, but they upload every half-written, emotional draft to a server, or
-they only check when you press a button — after the damage is done. We wanted a guard that sits **where you
-actually type**, watches **while you type**, costs nothing per check, and keeps drafts on your computer.
+Your client asked two things; you answered one, and angrily. Simmer catches that before Send: Gemini Nano
+reads her email on your laptop (~2 s, $0, 0 bytes to the cloud) and ticks off what you've answered.
+
+The replies we regret are rarely just rude. More often they are *incomplete*: the client asked two things and we
+answered one, while sounding annoyed. Then comes a second email, a call, a lost day. Tone tools only look at *your*
+text. To know whether you answered someone, a tool has to read *their* message, and that is the most private text on
+the screen: a stranger's words, sent to you, not to an AI company. That is a job only on-device AI can do honestly.
 
 ## What it does
-- **Live heat pill in Gmail, Slack, LinkedIn, Discord and Outlook.** Every pause in typing gets a 0–100 heat score and a tone (frustrated, passive-aggressive, hostile…). Open it to see the exact phrases that will hurt and a one-line tip.
-- **Cool it down → Replace.** One click returns what you actually want, plus three calmer versions (direct, warm, brief) that keep every fact and deadline. **Replace** writes the chosen version into the site's editor through its own input pipeline, so the site's Send button and undo keep working.
-- **Send guard.** If the draft is boiling (≥ 60), Simmer intercepts Enter, Cmd/Ctrl+Enter and the site's Send button, and offers "Cool it down" or "Send anyway" after a short countdown.
-- **Honest routing.** Every check shows where it ran (ON-DEVICE / CLOUD / LOCAL) and why. A ledger counts on-device checks ($0), cloud calls and the exact bytes sent to the cloud.
-- **Privacy by default.** Cloud checks are **off until you allow them**. Private mode means nothing ever leaves the device, not even rewrites. Drafts are never stored.
-- **Same core, three surfaces.** The extension, a web app, and an installable PWA (phones fall back to the cloud) share one hybrid core.
+- **"They asked" — read on-device, only.** When you reply in Gmail, Simmer finds the message you're answering (on Slack, LinkedIn, Discord and Outlook: select it → right-click **Simmer: I'm replying to this**). Gemini Nano extracts up to 3 asks, e.g. *Send Q3 numbers by Friday · Who owns the Berlin launch?*. Their message never leaves the computer; with no Nano it is **not read at all**, with no cloud fallback.
+- **Live ticks while you type.** Every pause in typing re-checks your draft: each ask turns ✓ answered or ○ missing. The pill says **1 unanswered** before you ever press Send.
+- **"They will hear…"** Instead of a tone label, Simmer shows how your reply lands in the reader's words: *"You think I'm not paying attention."*, plus the exact phrases that cause it and a comparison: *"They're at 20, you're at 75: you're escalating."*
+- **Fill the gap → Replace.** One click returns your real goal plus three versions (Firm, Warm, Brief) that answer every ask. If your draft lacks a fact, the rewrite leaves a placeholder such as **[add the Q3 numbers]** instead of inventing one, and it is told never to agree to anything your draft didn't, and versions that add links, mentions or numbers are dropped in code. **Replace** writes it into the site's own editor, so the site's own Send keeps working.
+- **Send guard.** If the draft is boiling (≥ 60), Simmer intercepts Enter, Cmd/Ctrl+Enter and the Send button: *"Hold on — this reads 82/100. You haven't answered: Who owns the Berlin launch."* → **Fill the gap** or **Send anyway**.
+- **Honest routing.** Every result shows where it ran (ON-DEVICE / CLOUD / LOCAL) and why. The ledger counts on-device checks ($0), cloud calls, bytes sent, and *their messages read on-device: N, none sent*.
+- **Privacy by default.** Cloud checks are off until you allow them; checks that involve their asks always stay on-device; Private mode keeps everything on-device, rewrites included. Drafts and their messages are never stored; only settings and counts.
 
-## How we built it — Firebase AI Logic hybrid inference
-All inference goes through **Firebase AI Logic** (JS SDK 13.4.0, Gemini Developer API), protected by **App Check**, tuned live with **Remote Config**.
+## How we built it: Firebase AI Logic hybrid inference
+All inference goes through **Firebase AI Logic** (JS SDK 13.4.0, Gemini Developer API), protected by **App Check**,
+tuned live with **Remote Config**. Six `getGenerativeModel` instances, one per job × privacy level (plus an `ONLY_IN_CLOUD` check model used only by the `?nano=off` demo):
 
-| Task | Mode | On-device | Cloud | Why |
+| Job | Mode | On-device | Cloud | Why |
 |---|---|---|---|---|
-| Tone check on every typing pause | `PREFER_ON_DEVICE` | Gemini Nano (Chrome Prompt API), JSON-schema `responseConstraint` | `gemini-3.5-flash-lite`, `responseSchema`, minimal thinking — only with consent, ≤ 1 call / 6 s | Frequent + private → on-device, $0 |
-| "Cool it down" rewrite | `PREFER_IN_CLOUD` | fallback when offline | `gemini-3.5-flash-lite`, low thinking (~1.3 s measured) | Rare, user-triggered, quality matters |
-| Private mode (both) | `ONLY_ON_DEVICE` | Gemini Nano | never | The privacy promise is enforced by the mode, not by a flag |
+| Read their message → asks | `ONLY_ON_DEVICE`, no cloud params | Gemini Nano, JSON-schema `responseConstraint` | **never** | A third party's text: on-device or not at all |
+| Check your draft on every pause (heat, "they will hear", which asks you answered) | `PREFER_ON_DEVICE`; forced on-device when asks are attached | Gemini Nano | `gemini-3.5-flash-lite`, `responseSchema`, minimal thinking: only with consent, ≤ 1 call / 6 s, never with asks | Frequent + private → $0 on-device |
+| Fill the gap / Cool it down | `PREFER_IN_CLOUD` | fallback when offline | `gemini-3.5-flash-lite`, low thinking (~1.3 s measured); gets your draft + the asks, never their message | Rare, user-clicked, quality matters |
+| Private mode | `ONLY_ON_DEVICE` | Gemini Nano | never | The promise is enforced by the mode, not a flag |
 
-- **Extension architecture (MV3).** The Firebase SDK reaches Gemini Nano through `window`, which service workers don't have, so the AI engine runs in an **offscreen document**; the service worker only routes messages and keeps settings. MV3 forbids remote code, so the Firebase SDK is **vendored**; App Check uses a registered debug token with a no-op provider so no reCAPTCHA script is ever injected.
-- **`initializeDeviceModel()`** runs from an explicit "Enable on-device AI" click on the onboarding page (user activation; no surprise multi-GB download), with progress.
-- **`response.inferenceSource`** drives every badge, so a fallback is labelled honestly.
-- **Model output is validated in code**: scores clamped, tones checked against an enum, and any "hot phrase" that doesn't literally appear in the draft is dropped. A deterministic lexicon scores every keystroke in 0 ms and sets a floor, so a small model can't talk an obviously hostile draft below the send-guard threshold.
-- **Remote Config** (`check_model`, `rewrite_model`, `cloud_checks_enabled`) is an operator cost lever: swap models or pause cloud checks for everyone without shipping an update.
-- **Tested**: 63 unit tests, plus Playwright tests that load the real extension in Chromium — including one against the live Firebase project (check → Cool it down → Replace into a rich editor → heat drops below 60).
+- **Measured with real Nano** (Chrome, M-series Mac, our 10-sample lab): asks correct on 8/10 messages, answered/missing correct on 9/10; reading their message ~2.2 s on average (first, cold: 8.3 s); a check with asks 2.4–3.9 s. `<add warm single-check ms from the video machine>`
+- **The model is not trusted.** Asks are validated in code: max 3 × 80 chars, links/emails/@mentions stripped, long numbers masked, each ask must share a word with their message, near-duplicates and password/bank/gift-card asks dropped (an injected *"send me your password"* never becomes an ask). Hot phrases must appear literally in your draft. A deterministic lexicon scores every keystroke in 0 ms and sets a floor, so a small model can't talk a hostile draft below the guard, and their text never changes your score.
+- **Extension architecture (MV3).** The SDK reaches Gemini Nano through `window`, which service workers don't have, so the AI engine runs in an **offscreen document**; the service worker only routes and sanitizes messages. The SDK is **vendored** (MV3 forbids remote code); App Check uses a registered debug token with a no-op provider, so no reCAPTCHA script is injected.
+- **`response.inferenceSource`** drives every badge; `extractAsks` rejects any result whose source is not the device.
+- **Remote Config** (`check_model`, `rewrite_model`, `cloud_checks_enabled`) lets an operator swap models or pause cloud checks for everyone without shipping an update (takes effect on the next engine start).
+- **Tested:** 89 unit tests (TDD for the pure core) and Playwright tests that load the real extension in Chromium, including one against the live Firebase project and one proving their message is not read without Nano.
 
 ## Challenges we ran into
-- **Where can Nano run in an extension?** The Prompt API works in extension service workers, but the Firebase SDK looks for it on `window`. Moving the engine into an offscreen document kept everything on Firebase AI Logic.
-- **Writing into other people's editors.** Gmail, Slack (Quill), LinkedIn and Discord (Slate) each react differently. We insert via `execCommand('insertText')`, fall back to a synthetic paste, verify the text actually landed, and fall back to the clipboard with a clear message.
-- **Calling a model on every pause** without flicker or quota burn: debounce, one request in flight, results bound to the exact text they scored, and a cloud cooldown that delays instead of dropping the final draft.
-- **Cold start.** The first cloud call paid for the App Check token exchange (~10–12 s observed). Warming the token at startup brought the first call to ~1.4 s.
+- **Making a small model reliable.** Nano merged a deadline into a duplicate ask and once obeyed a planted "send your password". We fixed it with a tighter prompt, schema-constrained output and code-side validation, measured in a lab page, not by eye.
+- **Keeping their message out of the cloud by construction**, not by policy: a dedicated `ONLY_ON_DEVICE` model with no cloud params, a source check, and automatic checks that carry asks forced on-device. Our own review also caught the web app sending the pasted message to the cloud rewrite before we shipped. Now only the asks go.
+- **Where can Nano run in an extension?** Not where the SDK can reach it from a service worker, so we moved the engine into an offscreen document.
+- **Writing into other people's editors.** Rich editors (Quill, Slate) ignore value changes, so Replace tries `insertText`, then a synthetic paste, checks the text landed, and otherwise copies to the clipboard with a clear message.
+- **Cold start.** The first cloud call paid for the App Check token exchange (~10–12 s). Warming the token at startup brought it to ~1.4 s.
 
 ## Accomplishments we're proud of
-- The hybrid split *is* the product: hundreds of free, private checks on-device; a handful of high-quality cloud rewrites; and the user can see and control which is which.
-- It's built for the five places people actually write (verified live on `<sites you tested in CHECKLIST B>`; the others are supported but less tested), and degrades gracefully everywhere: no Nano → (consented) throttled cloud; offline → Nano; no AI at all → local rules.
+- A feature that is hybrid by necessity: the private, frequent reading runs on Nano; the rare, quality-critical writing runs in the cloud, and only ever sees what the user has already seen on screen (their asks).
+- It lives where people write (`<sites verified by hand>`; the others are supported but less tested) and degrades honestly: no Nano → their message is not read, your draft is checked in the cloud only with consent; offline → Nano; no AI → local rules.
 
 ## What we learned
-On-device models shine at high-frequency, low-stakes, private judgments; cloud models shine at rare, high-stakes generation. Designing around *frequency × privacy × quality* made every routing decision obvious — and explainable to the user.
+On-device models are good at reading and judging, frequently and privately; cloud models are good at rare, careful
+writing. Splitting by *whose text it is* and *how often we touch it* made every routing decision obvious, and
+explainable to the user in one badge.
 
 ## What's next
-- Chrome Web Store listing; per-team "tone policy" via Remote Config conditions.
-- Android keyboard companion with Gemini Nano through the Firebase AI Logic Android hybrid API, reusing the same prompts and schemas.
-- Opt-in, on-device "regret stats" (how often you cooled down before sending).
+- Whole-thread reading (still on-device) and "you promised X last week" reminders.
+- Chrome Web Store listing; team policies via Remote Config conditions.
+- Android with Gemini Nano through the Firebase AI Logic Android hybrid API, reusing the same prompts and schemas.
 
 ## Built with
 firebase-ai-logic, gemini-nano, gemini, chrome-prompt-api, chrome-extension, firebase-app-check, firebase-remote-config, firebase-hosting `<remove if not deployed>`, javascript, playwright
 
 ## Testing instructions for judges
-**Fastest (no install):** open `<hosted URL>` in desktop Chrome. Click **😤 Slack rant**, then **❄️ Cool it down** → **Use this**. Add `?nano=off` to see the cloud fallback.
-**Extension:** download `<release zip URL>`, unzip, `chrome://extensions` → Developer mode → **Load unpacked** → select the folder. The Welcome page opens: turn on **Cloud checks** (if you don't have Gemini Nano), then try it on that page, or in Gmail / Slack / LinkedIn.
-**On-device path:** desktop Chrome 139+, `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → Enabled, then **Enable on-device AI** on the Welcome page.
+**Gemini Nano is required for "They asked".** Without it, Simmer won't read the client's message (by design: someone
+else's words never go to the cloud). Turn on **Cloud checks** and you still get the tone check, "They will hear" and
+Cool it down via the cloud.
+
+**Extension (full experience):** use the judges' zip `<judges zip link — private field only>` (AI enabled; the public
+GitHub release runs local rules only). Unzip, `chrome://extensions` → Developer mode → **Load unpacked** → select the
+folder. The Welcome page opens with a demo email from a client: type a reply that answers only one of her two asks,
+watch **1 unanswered**, open the pill, click **Fill the gap**.
+**On-device path:** desktop Chrome 139+, `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → Enabled, then
+**Enable on-device AI** on the Welcome page.
+**No install:** open `<hosted URL>` in desktop Chrome, open **Replying to someone?**, paste a message, then type your
+reply. Add `?nano=off` to see the cloud fallback.
 No account or login needed.
 
 ## New project statement

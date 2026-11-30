@@ -5,6 +5,7 @@ import { heatLevel, HEAT_LABEL, TONE_LABEL } from '../core/format.js';
 import { AUDIENCES } from '../core/schemas.js';
 import { h } from './dom.js';
 import { threadBlock } from './view-thread.js';
+import { askSentence } from '../core/thread.js';
 
 const SRC_LABEL = Object.freeze({ device: 'ON-DEVICE', cloud: 'CLOUD', local: 'LOCAL', pending: '…', error: '!' });
 const AUDIENCE_LABEL = Object.freeze({ coworker: 'a coworker', boss: 'my manager', client: 'a client', family: 'partner / family', friend: 'a friend' });
@@ -50,7 +51,7 @@ export function createView(handlers) {
     const ready = s.guard.secondsLeft <= 0;
     return h('div', { class: 'guard', role: 'alert' },
       h('strong', {}, `Hold on — this reads ${s.heat}/100.`),
-      h('div', {}, s.missing.length ? `You haven't answered: ${s.missing.join('; ')}.` : 'People rarely regret waiting a few seconds.'),
+      h('div', {}, s.missing.length ? `You haven't answered: ${askSentence(s.missing)}` : 'People rarely regret waiting a few seconds.'),
       h('div', { class: 'actions' },
         h('button', { class: 'btn primary', type: 'button', onclick: handlers.onGuardCool }, s.missing.length ? 'Fill the gap' : 'Cool it down'),
         h('button', { class: 'btn danger', type: 'button', disabled: !ready, onclick: handlers.onGuardSend },

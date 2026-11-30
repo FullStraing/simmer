@@ -8,8 +8,8 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 **Time left:** deadline **Mon Nov 30, 2:00 PM PT** (≈ 23 h from this update). Feature freeze **Sun Nov 29, 11:00 PM PT**:
 after it only bug fixes, docs, video and the Devpost form. Last pushed commit: `4fadd6e` (B+C).
 **The product story changed in Session 3** (see DECISIONS #26): Simmer is now "Did you answer them?" — not only a
-tone checker. `docs/SUBMISSION.md`, `docs/DEMO_SCRIPT.md`, `README.md` and `docs/STRATEGY.md` "Problem" still tell
-the OLD story until ROADMAP #15 is done.
+tone checker. `docs/SUBMISSION.md`, `docs/DEMO_SCRIPT.md` and `README.md` were rewritten for it (2026-11-29);
+still old: the screenshots in `docs/screenshots/` (no "They asked" card yet — needs a real-Nano capture).
 
 | Area | State |
 |---|---|
@@ -31,7 +31,7 @@ The full, owner-tagged to-do list lives in **`docs/ROADMAP.md`** (Phase 1 = must
 Risks: **`docs/RISKS.md`**. Strategy and official hackathon links: **`docs/STRATEGY.md`**.
 Top 4 right now (Nano is verified):
 1. **H** — reload the extension, hand-test the Welcome demo (Dana email), Gmail auto-capture, context menu in Slack (ROADMAP #4).
-2. **A** — rewrite SUBMISSION, DEMO_SCRIPT, README, STRATEGY "Problem" for the B+C story (ROADMAP #15).
+2. **H** — take 1–2 screenshots of the "They asked" card with real Nano (Welcome demo) for Devpost/README (ROADMAP #15, rest done).
 3. **H → A** — hosting: reCAPTCHA key, then deploy (ROADMAP #6–7).
 4. **H** — record the video, submit on Devpost several hours before the deadline (ROADMAP #11, #13).
 
@@ -99,3 +99,10 @@ Top 4 right now (Nano is verified):
 - Committed and pushed as `4fadd6e` (88 unit + 9 e2e green).
 - Docs pass for handoff: deadline/freeze and time left in "Current status", ROADMAP rows 1–3 marked done and B+C rows
   added (#4 extended, #15 story rewrite), DECISIONS #26 (B+C), ARCHITECTURE "Their message" flow, STRATEGY status.
+- Story rewrite (ROADMAP #15): SUBMISSION, DEMO_SCRIPT, README now tell "Did you answer them?". Product-lead text audit:
+  SHIP AFTER FIXES → fixed: ledger/private-mode shots that couldn't happen, no-Nano shot uses `?nano=off` (Nano is
+  per Chrome install, not per profile), judges get the judges' zip (public zip = local rules only), Nano-required note
+  first in testing instructions, unverified live-site and "undo" claims removed, "never agrees" worded as a prompt
+  rule, Remote Config "next engine start", Welcome/popup copy updated, guard "?." bug fixed (`thread.askSentence`, TDD).
+  89 unit + 9 e2e green. Open: screenshots are old (no "They asked" card); a calm reply that misses an ask is not
+  guarded (guard fires only at heat ≥ 60) — product decision pending.

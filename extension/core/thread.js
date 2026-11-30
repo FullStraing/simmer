@@ -104,3 +104,9 @@ export function resolveCoverage(asks, lastAi, draft) {
 
 /** @returns {string[]} texts of the asks the reply does not address yet */
 export const missingAsks = (coverage) => (coverage || []).filter((c) => !c.answered).map((c) => c.text);
+
+/** Asks as one sentence for the guard: "A; B." (an ask's own trailing ?/!/. is dropped so we never print "?."). */
+export const askSentence = (texts) => {
+  const parts = (texts || []).map((t) => String(t).trim().replace(/[.?!;:,]+$/, '')).filter(Boolean);
+  return parts.length ? `${parts.join('; ')}.` : '';
+};

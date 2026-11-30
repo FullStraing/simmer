@@ -2,12 +2,18 @@
 
 # Simmer
 
-**Simmer warns you, privately on your device, before you send a message you'll regret.**
+**Before you hit Send, Simmer tells you what you forgot to answer and how your reply will land, reading their message only on your device.**
 
-A Chrome extension and web app that read your message **while you type** in Gmail, Slack, LinkedIn, Discord and
-Outlook. You get a heat score (0–100), the tone, and the exact phrases that will hurt. One click on **Cool it down**
-gives three calmer versions that keep what you mean, and **Replace** swaps one into the editor. If you try to send
-something that's boiling, Simmer holds the send for a few seconds.
+A Chrome extension and web app for Gmail, Slack, LinkedIn, Discord and Outlook:
+
+- **They asked.** Gemini Nano reads the message you're replying to (Gmail: automatically; elsewhere: right-click
+  **Simmer: I'm replying to this**), *on-device only*, and lists up to 3 asks. With no Nano it is not read at all.
+- **Live ticks.** Every pause in typing marks each ask ✓ answered or ○ missing; the pill says **1 unanswered**.
+- **They will hear.** How your reply lands, in the reader's words, plus the exact phrases that cause it and a heat
+  score (0–100) next to theirs.
+- **Fill the gap → Replace.** Three versions (Firm, Warm, Brief) that answer every ask, with `[add …]` placeholders
+  instead of invented facts; the cloud gets your draft + the asks, never their message. **Replace** puts one into the editor.
+- **Send guard.** A boiling draft is held for a few seconds: *"You haven't answered: …"*.
 
 Built for **#BuildHybridAI 2026** with **Firebase AI Logic hybrid inference** (Web / Chrome).
 
@@ -19,11 +25,11 @@ Built for **#BuildHybridAI 2026** with **Firebase AI Logic hybrid inference** (W
 
 | | On-device · Gemini Nano | Cloud · Gemini |
 |---|---|---|
-| Job | Tone check on **every pause in typing** | **Cool it down** (3 versions + your real intent) |
+| Job | Read **their message** → asks (on-device ONLY); check your draft on **every pause in typing** | **Fill the gap / Cool it down** (3 versions + your real intent) |
 | Frequency | Hundreds of times a day | A few times a day, only when you click |
 | Why there | $0, no network, the draft never leaves your computer | Rewriting while keeping intent is where a bigger model wins |
-| Firebase AI Logic mode | `PREFER_ON_DEVICE` (`ONLY_ON_DEVICE` in Private mode) | `PREFER_IN_CLOUD` (falls back to Nano offline) |
-| Without Nano | Cloud check **only with your consent**, throttled to 1 call / 6 s | same |
+| Firebase AI Logic mode | Their message: `ONLY_ON_DEVICE`, no cloud params. Draft: `PREFER_ON_DEVICE` (forced on-device when asks are attached; `ONLY_ON_DEVICE` in Private mode) | `PREFER_IN_CLOUD` (falls back to Nano offline) |
+| Without Nano | Their message is **not read**. Draft check in the cloud **only with your consent**, throttled to 1 call / 6 s | same |
 
 - **Every request shows where it ran and why**: a badge with the real `response.inferenceSource` (ON-DEVICE / CLOUD / LOCAL) and a reason.
 - **Routing ledger**: on-device checks ($0), cloud calls, and the exact bytes sent to the cloud.
@@ -36,7 +42,7 @@ Built for **#BuildHybridAI 2026** with **Firebase AI Logic hybrid inference** (W
 
 | Product | How |
 |---|---|
-| **Firebase AI Logic** (JS SDK 13.4.0) | `getAI` + `GoogleAIBackend`, 5 `getGenerativeModel` instances with `mode`, `onDeviceParams.promptOptions.responseConstraint` (JSON schema) and `inCloudParams.generationConfig.responseSchema` + `thinkingConfig`, `initializeDeviceModel`, `generateContent`, `response.inferenceSource`. See [`js/ai.js`](js/ai.js). |
+| **Firebase AI Logic** (JS SDK 13.4.0) | `getAI` + `GoogleAIBackend`, 6 `getGenerativeModel` instances with `mode`, `onDeviceParams.promptOptions.responseConstraint` (JSON schema) and `inCloudParams.generationConfig.responseSchema` + `thinkingConfig`, `initializeDeviceModel`, `generateContent`, `response.inferenceSource`. See [`js/ai.js`](js/ai.js). |
 | **App Check** | Web: debug provider on localhost, reCAPTCHA v3 when hosted. Extension: registered debug token (reCAPTCHA can't attest `chrome-extension://`), no remote scripts. Token is warmed up at start. |
 | **Remote Config** | `check_model`, `rewrite_model`, `cloud_checks_enabled` ([`remoteconfig.template.json`](remoteconfig.template.json)). |
 | **Hosting** | `firebase deploy --only hosting` serves the web app + PWA. |
@@ -72,8 +78,8 @@ To enable AI: follow **Setup** below, then `npm run sync` copies your config int
 
 ## Tests
 ```bash
-npm test          # 63 unit tests (node --test, zero deps): router, lexicon, validation, prompts, policy, sites, sync
-npm run e2e       # 7 Playwright tests of the real extension in Chromium (pill, card, guard, contenteditable)
+npm test          # 89 unit tests (node --test, zero deps): thread (asks + coverage), router, lexicon, validation, prompts, policy, sites, sync
+npm run e2e       # 9 Playwright tests of the real extension in Chromium (pill, card, guard, contenteditable, their message without Nano)
 npm run e2e:cloud # + 1 test against the real Firebase project (check → Cool it down → Replace → heat drops)
 ```
 

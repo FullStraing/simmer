@@ -30,7 +30,7 @@
       <img src="../icons/icon128.png" alt="" />
       <div>
         <h1>Simmer is on.</h1>
-        <p class="muted">It warns you, privately on your device, before you send a message you'll regret. Works in:</p>
+        <p class="muted">Before you hit Send, it shows what you haven't answered and how your reply will land, reading their message only on this device. Works in:</p>
         <div class="sites" style="margin-top:10px"><span>Gmail</span><span>Slack</span><span>LinkedIn</span><span>Discord</span><span>Outlook</span></div>
       </div>
     </section>
@@ -48,7 +48,7 @@
     <section class="card step" aria-labelledby="s2">
       <h2 id="s2"><span class="num">2</span> Cloud fallback — your call</h2>
       <div class="row">
-        <p class="muted">When Nano isn't available, check drafts with <strong>Gemini in the cloud</strong> (Firebase AI Logic, protected by App Check), at most once every 6 seconds. Off by default. <strong>Cool it down</strong> always asks the cloud, because you clicked it.</p>
+        <p class="muted">When Nano isn't available, check drafts with <strong>Gemini in the cloud</strong> (Firebase AI Logic, protected by App Check), at most once every 6 seconds. Off by default. <strong>Fill the gap / Cool it down</strong> always uses the cloud, because you clicked it. Their message never goes there.</p>
         <label class="switch"><input id="cloudConsent" type="checkbox" aria-label="Allow cloud checks" /><span class="track"><span class="thumb"></span></span></label>
       </div>
       <p id="config-note" class="pill off" hidden></p>
@@ -71,7 +71,7 @@ Hi, I still haven't received the Q3 numbers. Can you send them by Friday? Our bo
       <h2 id="s4">Privacy, in plain words</h2>
       <ul class="privacy muted">
         <li>Drafts are never stored, logged or synced. Only your settings and a ledger of counts are saved.</li>
-        <li>On-device first. The cloud is used only if you allow it, or when you click Cool it down.</li>
+        <li>On-device first. The cloud is used only if you allow it, or when you click Fill the gap / Cool it down.</li>
         <li>Every check shows where it ran (ON-DEVICE / CLOUD / LOCAL) and why.</li>
         <li>All AI goes through Firebase AI Logic with App Check. Open source: Apache-2.0.</li>
       </ul>
