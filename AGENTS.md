@@ -94,6 +94,7 @@ folder permissions. Workaround used so far: rsync the project to a temp folder a
 | `extension/content/view.js` + `view.css.js` | Shadow-DOM pill + card (textContent only). `view-thread.js`: "They asked" block. `dom.js`: element builder. |
 | `extension/content/their-message.js` | Finds their message above the editor (per-site `threadSelector`). |
 | `extension/pages/lab.html` | DEV ONLY (not packed): Nano eval of the asks reader on 10 samples. |
+| `extension/pages/lab-ui.html` | DEV ONLY (not packed): renders the real in-page view in fixed mock states (card, hot guard, nudge, rewrites) for design review/screenshots. Mock data — never use as product screenshots. |
 | `extension/content/editor.js` | Read/write editor text (insertText → paste → clipboard). |
 | `extension/content/sites.js` | Pure: per-site send gesture, Send button selector, default audience, editor eligibility. |
 | `extension/pages/` | Popup (status, toggles, ledger) and Welcome/onboarding (Nano setup, consent, try-it demo). |

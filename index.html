@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Simmer — cool down before you send</title>
-  <meta name="description" content="Simmer warns you, privately and on-device, before you send a message you'll regret. Built with Firebase AI Logic hybrid inference." />
+  <title>Simmer: did you answer them?</title>
+  <meta name="description" content="Before you hit Send, Simmer tells you what you forgot to answer and how your reply will land, reading their message only on your device. Built with Firebase AI Logic hybrid inference." />
   <meta name="simmer-app" content="web" />
-  <meta name="theme-color" content="#1d1b19" />
+  <meta name="theme-color" content="#15161a" />
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -18,7 +18,7 @@
       <img class="brand-mark" src="assets/icon.svg" alt="" width="44" height="44" />
       <div>
         <h1>Simmer</h1>
-        <p class="tagline">Warns you, privately on your device, before you send a message you'll regret.</p>
+        <p class="tagline">Did you answer them? Checked on your device before you hit Send.</p>
       </div>
     </div>
     <div class="status" aria-live="polite">
@@ -58,7 +58,7 @@
         </label>
       </div>
 
-      <details class="context">
+      <details class="context" open>
         <summary>Replying to someone? <span class="muted">Paste their message: Gemini Nano reads it on this device only and checks your reply answers it.</span></summary>
         <textarea id="context" rows="3" maxlength="1500" placeholder="Paste the message you're replying to…"></textarea>
         <div id="asks" class="asks" aria-live="polite" hidden></div>
@@ -69,15 +69,15 @@
         <span id="char-count" class="muted">0 / 3000</span>
         <div class="samples" role="group" aria-label="Try a sample">
           <span class="muted">Try:</span>
-          <button class="chip" type="button" data-sample="slack">😤 Slack rant</button>
-          <button class="chip" type="button" data-sample="boss">🙃 Passive-aggressive</button>
-          <button class="chip" type="button" data-sample="client">📞 Support reply</button>
-          <button class="chip" type="button" data-sample="calm">🙂 Calm</button>
+          <button class="chip" type="button" data-sample="slack">Slack rant</button>
+          <button class="chip" type="button" data-sample="boss">Passive-aggressive</button>
+          <button class="chip" type="button" data-sample="client">Support reply</button>
+          <button class="chip" type="button" data-sample="calm">Calm</button>
         </div>
       </div>
 
       <div class="actions">
-        <button id="btn-rewrite" class="btn btn-secondary" type="button" disabled>❄️ Cool it down</button>
+        <button id="btn-rewrite" class="btn btn-secondary" type="button" disabled>Cool it down</button>
         <button id="btn-send" class="btn btn-primary" type="button" disabled>Send</button>
       </div>
       <p id="rewrite-plan" class="muted small"></p>
@@ -97,13 +97,13 @@
       </div>
 
       <div class="path">
-        <span id="path-badge" class="badge badge-local">LOCAL RULES</span>
+        <span id="path-badge" class="badge badge-local">Local rules</span>
         <span id="path-meta" class="muted small"></span>
       </div>
       <p id="path-reason" class="reason">Every pause in typing is checked. On-device when possible.</p>
 
       <p id="tip" class="tip" hidden></p>
-      <h3 class="small-title">Hot phrases</h3>
+      <h3 class="small-title">What hurts</h3>
       <ul id="flags" class="flags"><li class="muted">None yet.</li></ul>
       <h3 class="small-title">What they'll read</h3>
       <div id="preview" class="preview muted">Your highlighted message appears here.</div>
@@ -112,7 +112,7 @@
     <section id="rewrites" class="card rewrites" aria-labelledby="rewrites-title" hidden>
       <div class="card-head">
         <h2 id="rewrites-title">Cooler versions</h2>
-        <span id="rewrite-badge" class="badge badge-cloud">CLOUD</span>
+        <span id="rewrite-badge" class="badge badge-cloud">Cloud</span>
       </div>
       <p id="rewrite-reason" class="reason"></p>
       <p id="rewrite-intent" class="intent"></p>
@@ -125,8 +125,8 @@
         <span class="muted small">Where every request ran, and why</span>
       </div>
       <div class="stats">
-        <div class="stat"><span id="stat-device">0</span><small>on-device checks · $0</small></div>
-        <div class="stat"><span id="stat-cloud">0</span><small>cloud calls</small></div>
+        <div class="stat stat-device"><span id="stat-device">0</span><small>on-device checks · $0</small></div>
+        <div class="stat stat-cloud"><span id="stat-cloud">0</span><small>cloud calls</small></div>
         <div class="stat"><span id="stat-local">0</span><small>local-rule checks</small></div>
         <div class="stat"><span id="stat-bytes">0 B</span><small>sent to cloud</small></div>
       </div>
@@ -140,10 +140,10 @@
   </main>
 
   <dialog id="guard" class="guard" aria-labelledby="guard-title">
-    <h2 id="guard-title">🫖 Hold on a second</h2>
+    <h2 id="guard-title">Hold on a second</h2>
     <p>This message reads at <strong id="guard-heat">0</strong>/100. People rarely regret waiting ten seconds.</p>
     <div class="guard-actions">
-      <button id="guard-cool" class="btn btn-secondary" type="button">❄️ Cool it down</button>
+      <button id="guard-cool" class="btn btn-secondary" type="button">Cool it down</button>
       <button id="guard-send" class="btn btn-danger" type="button" disabled>Send anyway (<span id="guard-count">10</span>)</button>
     </div>
     <button id="guard-close" class="link" type="button">Keep editing</button>

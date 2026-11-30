@@ -8,8 +8,8 @@ export function heatLevel(heat) {
 
 export const HEAT_LABEL = Object.freeze({
   cool: 'Safe to send',
-  warm: 'Simmering — reread once',
-  hot: 'Boiling — you may regret this'
+  warm: 'A bit tense: read it once more',
+  hot: 'You may regret sending this'
 });
 
 export const TONE_LABEL = Object.freeze({

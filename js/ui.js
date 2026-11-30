@@ -23,17 +23,21 @@ export const els = Object.freeze({
 });
 
 const BADGE = Object.freeze({
-  device: { cls: 'badge-device', label: 'ON-DEVICE · GEMINI NANO' },
-  cloud: { cls: 'badge-cloud', label: 'CLOUD · GEMINI' },
-  local: { cls: 'badge-local', label: 'LOCAL RULES · INSTANT' },
-  pending: { cls: 'badge-pending', label: 'CHECKING…' },
-  config: { cls: 'badge-local', label: 'CONFIG' }
+  device: { cls: 'badge-device', label: 'On your device · Gemini Nano' },
+  cloud: { cls: 'badge-cloud', label: 'Cloud · Gemini' },
+  local: { cls: 'badge-local', label: 'Local rules' },
+  pending: { cls: 'badge-pending', label: 'Checking…' },
+  config: { cls: 'badge-local', label: 'Config' }
 });
+
+/** "gemini-3.5-flash-lite" → "Gemini 3.5 Flash Lite" */
+const prettyModel = (name) => String(name).replace(/^gemini-/i, 'Gemini ').replace(/-/g, ' ')
+  .replace(/\b(flash|lite|pro)\b/gi, (w) => w[0].toUpperCase() + w.slice(1));
 
 export function setBadge(el, source, modelName) {
   const b = BADGE[source] || BADGE.local;
   el.className = `badge ${b.cls}`;
-  el.textContent = source === 'cloud' && modelName ? `CLOUD · ${modelName.toUpperCase()}` : b.label;
+  el.textContent = source === 'cloud' && modelName ? `Cloud · ${prettyModel(modelName)}` : b.label;
 }
 
 const NANO_PILL = Object.freeze({
@@ -79,7 +83,7 @@ export function renderHeat({ heat, tone, flags, tip, pending }) {
   els.heatLabel.textContent = els.draft.value.trim() ? HEAT_LABEL[level] : 'Start typing';
   els.tone.textContent = TONE_LABEL[tone] || '—';
   els.tip.hidden = !tip;
-  els.tip.textContent = tip ? `💡 ${tip}` : '';
+  els.tip.textContent = tip || '';
   renderFlags(flags);
   renderPreview(els.draft.value, flags.map((f) => f.phrase));
 }
@@ -189,9 +193,13 @@ export function renderAsks(thread, coverage) {
   coverage.forEach((c) => {
     const li = document.createElement('li');
     li.className = c.answered ? 'ask done' : 'ask missing';
-    li.textContent = `${c.answered ? '✓' : '○'} ${c.text}`;
+    const tick = Object.assign(document.createElement('span'), { className: 'tick', textContent: c.answered ? '✓' : '' });
+    tick.setAttribute('aria-hidden', 'true');
+    li.append(tick, c.text, Object.assign(document.createElement('span'), { className: 'sr', textContent: c.answered ? ' (answered)' : ' (not answered yet)' }));
     list.append(li);
   });
   const head = Object.assign(document.createElement('strong'), { textContent: coverage.length ? 'They asked' : "They didn't ask for anything specific." });
-  els.asks.replaceChildren(head, list, note(`Read by Gemini Nano in ${thread.ms} ms · they're at ${thread.heat}/100. Their message (${thread.theirBytes} B) never leaves this device; only these asks go with a rewrite.`));
+  const privacy = Object.assign(document.createElement('p'), { className: 'privacy', textContent: `Read on your device in ${(thread.ms / 1000).toFixed(1)} s. Never sent. They sound ${thread.heat}/100.` });
+  privacy.title = `Their message (${thread.theirBytes} B) never leaves this device; only these asks go with a rewrite.`;
+  els.asks.replaceChildren(head, list, privacy);
 }

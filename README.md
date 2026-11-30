@@ -14,7 +14,7 @@ A Chrome extension and web app for Gmail, Slack, LinkedIn, Discord and Outlook:
 - **Fill the gap → Replace.** Three versions (Firm, Warm, Brief) that answer every ask, with `[add …]` placeholders
   instead of invented facts; the cloud gets your draft + the asks, never their message. **Replace** puts one into the editor.
 - **Send guard.** A boiling draft is held for a few seconds; a calm one that misses an ask gets a soft nudge
-  (*"Before you send: they asked something you haven't answered."*) with Fill the gap / Send anyway.
+  (*"You missed a question."*) with Fill the gap / Send anyway.
 
 Built for **#BuildHybridAI 2026** with **Firebase AI Logic hybrid inference** (Web / Chrome).
 
@@ -32,7 +32,7 @@ Built for **#BuildHybridAI 2026** with **Firebase AI Logic hybrid inference** (W
 | Firebase AI Logic mode | Their message: `ONLY_ON_DEVICE`, no cloud params. Draft: `PREFER_ON_DEVICE` (forced on-device when asks are attached; `ONLY_ON_DEVICE` in Private mode) | `PREFER_IN_CLOUD` (falls back to Nano offline) |
 | Without Nano | Their message is **not read**. Draft check in the cloud **only with your consent**, throttled to 1 call / 6 s | same |
 
-- **Every request shows where it ran and why**: a badge with the real `response.inferenceSource` (ON-DEVICE / CLOUD / LOCAL) and a reason.
+- **Every request shows where it ran and why**: one quiet line from the real `response.inferenceSource` ("Checked on your device · Gemini Nano", "Written in the cloud · Gemini 3.5 Flash Lite", "Local rules only") and, off-device, the reason.
 - **Routing ledger**: on-device checks ($0), cloud calls, and the exact bytes sent to the cloud.
 - **Private mode**: nothing ever goes to the cloud, not even rewrites.
 - **Works without any AI**: a deterministic lexicon scores every keystroke in 0 ms (offline, before Nano downloads, no config).

@@ -7,73 +7,76 @@
   <link rel="icon" href="../icons/icon32.png" />
   <link rel="stylesheet" href="pages.css" />
   <style>
-    main { max-width: 860px; margin: 0 auto; padding: 40px 24px 60px; display: grid; gap: 18px; }
-    .hero { display: flex; gap: 18px; align-items: center; }
-    .hero img { width: 72px; height: 72px; }
-    .hero h1 { font-size: 30px; letter-spacing: -.02em; }
-    .hero p { font-size: 16px; margin-top: 6px; }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; display: grid; gap: 16px; }
+    .hero { display: grid; gap: 14px; padding: 8px 4px 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+    .brand img { width: 36px; height: 36px; border-radius: 9px; }
+    .hero h1 { font-size: 40px; line-height: 1.1; letter-spacing: -.025em; }
+    .hero p { font-size: 17px; max-width: 600px; }
+    .sites { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sites span { font-size: 12.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: var(--card); }
     .step { display: grid; gap: 12px; }
-    .step h2 { font-size: 17px; display: flex; align-items: center; gap: 10px; }
-    .num { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--ink); color: var(--card); font-size: 13px; }
-    textarea { width: 100%; min-height: 120px; font: inherit; font-size: 15px; line-height: 1.5; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); resize: vertical; }
-    .try { display: grid; gap: 10px; }
-    .sites { display: flex; gap: 8px; flex-wrap: wrap; }
-    .sites span { font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); }
+    .step h2 { font-size: 19px; display: flex; align-items: center; gap: 10px; }
+    .try h2 { font-size: 22px; }
+    textarea { width: 100%; min-height: 110px; font: inherit; font-size: 15px; line-height: 1.5; padding: 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); resize: vertical; }
+    textarea:focus { border-color: var(--blue); outline: none; }
+    .their { margin: 0; padding: 14px 16px; background: var(--soft); border-radius: 14px; white-space: pre-line; font-size: 15px; }
+    .their b { display: block; font-size: 13px; }
+    .their .from { color: var(--muted); font-weight: 500; }
+    .sent { font-weight: 700; color: var(--green); }
+    .toggle-row p { font-weight: 600; }
+    .toggle-row .muted { font-weight: 400; font-size: 13px; }
     ul.privacy { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
-    .sent { font-weight: 700; color: var(--cool); }
-    .their { margin: 0; padding: 12px 14px; border-left: 3px solid var(--line); background: var(--soft); border-radius: 8px; white-space: pre-line; font-size: 14px; line-height: 1.5; }
   </style>
 </head>
 <body>
   <main>
     <section class="hero">
-      <img src="../icons/icon128.png" alt="" />
-      <div>
-        <h1>Simmer is on.</h1>
-        <p class="muted">Before you hit Send, it shows what you haven't answered and how your reply will land, reading their message only on this device. Works in:</p>
-        <div class="sites" style="margin-top:10px"><span>Gmail</span><span>Slack</span><span>LinkedIn</span><span>Discord</span><span>Outlook</span></div>
-      </div>
+      <div class="brand"><img src="../icons/icon128.png" alt="" /> Simmer is on</div>
+      <h1>Did you answer them?</h1>
+      <p class="muted">Simmer reads the message you're replying to, on this computer only, and tells you before you hit Send what you missed and how you'll sound.</p>
+      <div class="sites" aria-label="Works in"><span>Gmail</span><span>Slack</span><span>LinkedIn</span><span>Discord</span><span>Outlook</span></div>
+    </section>
+
+    <section class="card step try" aria-labelledby="s3">
+      <h2 id="s3">Try it: reply to Dana</h2>
+      <p class="muted">She asked two things. Answer only one, then open the coloured pill or press <strong>Enter</strong>. Or write something heated, like <em>"Per my last email, I already sent them. Seriously?!"</em></p>
+      <blockquote class="their" data-simmer-thread aria-label="Message you are replying to"><b>Dana Whitfield <span class="from">· Client</span></b>Hi, I still haven't received the Q3 numbers. Can you send them by Friday? Our board meets Monday and I need to know who owns the Berlin launch now.</blockquote>
+      <textarea id="demo" aria-label="Your reply to Dana" placeholder="Write your reply…"></textarea>
+      <div class="row"><span id="sent" class="sent" role="status"></span><button id="demo-send" class="btn btn-dark" type="button" data-simmer-send>Send</button></div>
     </section>
 
     <section class="card step" aria-labelledby="s1">
-      <h2 id="s1"><span class="num">1</span> On-device AI <span id="nano" class="pill">Checking…</span></h2>
-      <p class="muted">Every pause in typing is checked by <strong>Gemini Nano inside Chrome</strong>, through Firebase AI Logic: no network round trip, $0, and your draft never leaves this computer.</p>
+      <h2 id="s1">On-device AI <span id="nano" class="pill">Checking…</span></h2>
+      <p class="muted">Gemini Nano runs inside Chrome (through Firebase AI Logic). It reads their message and checks your draft as you type: free, instant, and nothing leaves this computer.</p>
       <div class="row" id="nano-actions" hidden>
         <button id="enable" class="btn btn-primary" type="button">Enable on-device AI</button>
         <div class="progress" style="flex:1" aria-label="Download progress"><span id="bar"></span></div>
       </div>
-      <p id="nano-help" class="muted small" hidden>Gemini Nano isn't available here. Simmer still works with local rules, and with cloud checks if you allow them below. Requirements: desktop Chrome 139+, the flag <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>, ~22 GB free disk.</p>
+      <p id="nano-help" class="muted small" hidden>Gemini Nano isn't available here. Simmer still works with local rules, and with cloud checks if you allow them below. Needs desktop Chrome 139+, the flag <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code> and ~22 GB free disk.</p>
     </section>
 
     <section class="card step" aria-labelledby="s2">
-      <h2 id="s2"><span class="num">2</span> Cloud fallback — your call</h2>
-      <div class="row">
-        <p class="muted">When Nano isn't available, check drafts with <strong>Gemini in the cloud</strong> (Firebase AI Logic, protected by App Check), at most once every 6 seconds. Off by default. <strong>Fill the gap / Cool it down</strong> always uses the cloud, because you clicked it. Their message never goes there.</p>
+      <h2 id="s2">The cloud, only if you say so</h2>
+      <div class="row toggle-row">
+        <div><p>Check my drafts in the cloud when Nano isn't available</p><p class="muted">Gemini via Firebase AI Logic, at most once every 6 s. Off by default. Their messages are never sent.</p></div>
         <label class="switch"><input id="cloudConsent" type="checkbox" aria-label="Allow cloud checks" /><span class="track"><span class="thumb"></span></span></label>
       </div>
       <p id="config-note" class="pill off" hidden></p>
-      <div class="row">
-        <p class="muted"><strong>Private mode</strong>: nothing ever goes to the cloud, not even rewrites.</p>
+      <div class="row toggle-row">
+        <div><p>Private mode</p><p class="muted">Nothing goes to the cloud, not even Fill the gap.</p></div>
         <label class="switch"><input id="privateMode" type="checkbox" aria-label="Private mode" /><span class="track"><span class="thumb"></span></span></label>
       </div>
-    </section>
-
-    <section class="card step try" aria-labelledby="s3">
-      <h2 id="s3"><span class="num">3</span> Try it right here</h2>
-      <p class="muted">You're replying to Dana. Simmer reads her message <strong>with Gemini Nano on this device only</strong>, finds what she asked, and checks whether your reply answers it. Type something heated (e.g. <em>"Per my last email, I already sent them. Seriously?!"</em>), open the pill, then press <strong>Enter</strong>.</p>
-      <blockquote class="their" data-simmer-thread aria-label="Message you are replying to"><b>Dana Whitfield · Client</b>
-Hi, I still haven't received the Q3 numbers. Can you send them by Friday? Our board meets Monday and I need to know who owns the Berlin launch now.</blockquote>
-      <textarea id="demo" aria-label="Try Simmer" placeholder="Type a message you might regret…"></textarea>
-      <div class="row"><span id="sent" class="sent" role="status"></span><button id="demo-send" class="btn btn-ghost" type="button" data-simmer-send>Send</button></div>
+      <p class="muted small">Fill the gap and Cool it down use the cloud because you clicked them. They get your draft and the questions you saw, never the other person's message.</p>
     </section>
 
     <section class="card step" aria-labelledby="s4">
       <h2 id="s4">Privacy, in plain words</h2>
       <ul class="privacy muted">
-        <li>Drafts are never stored, logged or synced. Only your settings and a ledger of counts are saved.</li>
-        <li>On-device first. The cloud is used only if you allow it, or when you click Fill the gap / Cool it down.</li>
-        <li>Every check shows where it ran (ON-DEVICE / CLOUD / LOCAL) and why.</li>
-        <li>All AI goes through Firebase AI Logic with App Check. Open source: Apache-2.0.</li>
+        <li>Nothing you write is stored, logged or synced. Only your settings and a few counters are saved.</li>
+        <li>The other person's message is read on this computer only. Without Gemini Nano it isn't read at all.</li>
+        <li>Every result says where it ran: on your device, in the cloud, or local rules.</li>
+        <li>All AI goes through Firebase AI Logic with App Check. Open source, Apache-2.0.</li>
       </ul>
     </section>
   </main>

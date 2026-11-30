@@ -55,6 +55,7 @@ test('pill shows a hot score while typing in a textarea', async () => {
   await expect(pill(page)).toBeVisible();
   await expect(pill(page).locator('.num')).toHaveText(/^(6\d|[7-9]\d|100)$/);
   await expect(pill(page)).toHaveAttribute('data-level', 'hot');
+  await expect(pill(page)).not.toContainText('null');
   await page.close();
 });
 
@@ -132,7 +133,7 @@ test('cloud path: check + Cool it down + Replace (real Firebase)', async () => {
   const ce = page.locator('#ce');
   await ce.click();
   await page.keyboard.type(HOT);
-  await expect(pill(page).locator('.chip')).toHaveText('CLOUD', { timeout: 20000 });
+  await expect(pill(page).locator('.chip')).toHaveText('cloud', { timeout: 20000 });
   await pill(page).click();
   await card(page).getByRole('button', { name: /Cool it down/ }).click();
   await expect(card(page).locator('.ver').first()).toBeVisible({ timeout: 30000 });

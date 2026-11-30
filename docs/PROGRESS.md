@@ -9,14 +9,14 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 after it only bug fixes, docs, video and the Devpost form. Last pushed commit: `4fadd6e` (B+C).
 **The product story changed in Session 3** (see DECISIONS #26): Simmer is now "Did you answer them?" — not only a
 tone checker. `docs/SUBMISSION.md`, `docs/DEMO_SCRIPT.md` and `README.md` were rewritten for it (2026-11-29);
-still old: the screenshots in `docs/screenshots/` (no "They asked" card yet — needs a real-Nano capture).
+`docs/screenshots/` regenerated with the new design (cloud path); still missing: a "They asked" capture with real Nano.
 
 | Area | State |
 |---|---|
 | Web app (hybrid, App Check, Remote Config, PWA) | ✅ Done; cloud path verified on real project |
 | Chrome extension (5 sites, pill, card, rewrite+Replace, guard, consent, private mode, popup, onboarding) | ✅ Done |
 | Unit tests | ✅ 90 passing |
-| Extension e2e (Playwright, real Chromium) | ✅ 9/9 local (incl. their-message without Nano) + 1/1 real Firebase |
+| Extension e2e (Playwright, real Chromium) | ✅ 9/9 local (incl. their-message without Nano, no "null" in pill) + 1/1 real Firebase |
 | Product-lead audit + security review | ✅ Done; all must-fix items fixed except the human-only ones (Nano, live sites, hosting, judges token) |
 | Firebase project `simmer-hybrid-2fdgf` | ✅ AI Logic, App Check debug token, Remote Config template deployed |
 | Measured latency (cloud) | check `gemini-3.5-flash-lite` ~1.0–1.3 s warm (first call after page load: 10–12 s before the App Check warm-up, 1.36 s after — measured 2026-11-29 on localhost); rewrite ~1.25–1.4 s |
@@ -110,3 +110,12 @@ Top 4 right now (Nano is verified):
   you haven't answered." with Fill the gap / Send anyway (no countdown); hot drafts keep the 5 s guard, and an open
   nudge upgrades to it if the draft turns hot. TDD for `thread.guardKind`; 90 unit + 9 e2e green. NOT covered by e2e
   (Playwright has no Nano, so no asks) — verify by hand on the Welcome demo (ROADMAP #4). Extension only.
+
+### 2026-11-29 — Session 3, part 2: visual polish (autonomous, user asked for "simple, human, bright")
+- New look across the in-page card/pill, Welcome, popup and web app (DECISIONS #28). Welcome leads with "Did you answer
+  them?" + the Dana demo; settings below. Popup simplified. Web app: no emoji, context box open by default, flat palette.
+- Bug found by screenshot review and fixed: the pill printed "null" whenever there were no unanswered asks
+  (`replaceChildren(null)`); e2e now asserts it never contains "null".
+- Dev-only `extension/pages/lab-ui.html` renders mock states for design review (not packed).
+- `docs/screenshots/*` regenerated from the real extension (cloud path, no Nano in Playwright → no "They asked" asks).
+- 90 unit + 10/10 e2e incl. real Firebase green.
