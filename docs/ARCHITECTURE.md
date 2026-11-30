@@ -86,3 +86,25 @@ SDK behaviour verified by reading the 13.4.0 bundle:
   (sites ignore untrusted events), the user presses Send again.
 - Onboarding (`pages/welcome.html`) runs the same `content/main.js` on a demo textarea, so "try it here" exercises
   the real code path.
+
+## Their message → asks → coverage ("Did you answer them?", DECISIONS #26)
+
+```
+ their message (Gmail .a3s.aiL auto | [data-simmer-thread] | context menu selection | web app context box)
+   │  content/their-message.js (≤ 1500 chars, never stored)
+   ▼  'simmer:thread' → background (enabled? sanitize) → offscreen 'engine:thread'
+ asksDevice model (ONLY_ON_DEVICE, no inCloudParams)  ── no Nano → status 'needs-nano', nothing read
+   │  prompts.buildAsksPrompt → ASKS_SCHEMA → thread.parseAsksResult
+   ▼  ≤ 3 asks × 80 chars, links/emails/mentions stripped, 4+ digit numbers → [number],
+      must share a word with their message, near-duplicates + credential/money asks dropped
+ content state.thread.asks ── shown in the card ("They asked", ON-DEVICE chip, Not this)
+   │
+   ├─ every pause: check(draft, asks) → forced on-device → `answered` ids
+   │     thread.resolveCoverage(asks, lastAi, draft) = AI ids ∪ lexical keyword match → ✓ / ○, pill "N unanswered"
+   ├─ send guard: lists unanswered asks (their text never changes the heat score)
+   └─ Fill the gap (click): cloud rewrite gets draft + asks only → [add …] placeholders for missing facts
+```
+
+- Web app: `js/thread-reader.js` (900 ms debounce) does the same for the context box.
+- Ledger: `threadReads` / `threadBytes` count what was read on-device ("none sent") — popup line.
+- Dev-only quality lab: `extension/pages/lab.html` (10 samples, excluded from zips).

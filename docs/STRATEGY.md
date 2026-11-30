@@ -39,6 +39,12 @@ Written 2026-11-29 for anyone (human or AI) picking up the project. Plain langua
 Every project is automatically in the overall ranking. Whether one project can win two prizes was NOT checked in the rules.
 
 ## The problem we solve
+> **Update 2026-11-29 (Session 3, DECISIONS #26):** the lead story is now **"Did you answer them?"** — Gemini Nano
+> reads the message you are replying to *on-device only*, lists what they asked, and ticks each ask off live as you
+> type; "They will hear" shows how your reply lands; **Fill the gap** (cloud) gets your draft + the asks, never their
+> text. The tone checker / send guard below is the second half of the story. Why it is hybrid-native: a stranger's
+> message is the most private text on screen, so it may only be read on-device.
+
 People send messages they regret: the 11 pm Slack reply, the passive-aggressive "per my last email", the curt answer
 to a client. It damages relationships and reputations, and sending can't be undone.
 
@@ -62,15 +68,17 @@ No live "regret guard" where people actually type was found — but most teams s
 
 ## Our strengths / weaknesses
 Strengths: complete product (not a demo); works on real sites; transparent hybrid (badges, ledger, consent, private
-mode); 3 Firebase products (AI Logic, App Check, Remote Config); tests (67 unit + 9 e2e incl. real Firebase);
-security-reviewed; matches exactly what the judge's team promotes.
+mode); 3 Firebase products (AI Logic, App Check, Remote Config); tests (88 unit + 9 e2e incl. real Firebase);
+security-reviewed; matches exactly what the judge's team promotes; Nano verified in the extension (2026-11-29);
+"Did you answer them?" is a new job, not just a tone score.
 
-Weaknesses: tone checking is a known category (our edge is the hybrid execution); Web-only; Nano path not yet verified
-in the extension; no video yet; live-site behaviour (Gmail/Slack/LinkedIn) not verified by hand.
+Weaknesses: tone checking is a known category; Web-only; no video yet; live-site behaviour
+(Gmail/Slack/LinkedIn, Gmail auto-capture, context menu) not verified by hand.
 
 ## What moves the score most (in order)
-1. Nano ON-DEVICE badge working (it is the core story).
-2. Video: the first 30 s in real Slack — pill turns red, send blocked, Cool it down, calm message sent.
+1. ~~Nano ON-DEVICE badge working~~ — done 2026-11-29.
+2. Video: first 30 s = a client email asks two things, you reply to one, Simmer shows "1 unanswered" and
+   "They will hear…", Fill the gap adds the missing answer; then the hot-send guard.
 3. A zero-install link for judges (Firebase Hosting).
 4. Only then: iOS (multi-platform) — see ROADMAP.
 

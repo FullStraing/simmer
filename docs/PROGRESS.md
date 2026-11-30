@@ -3,7 +3,13 @@
 Append a new entry at the bottom of "Session log" after every work session. Keep "Current status" and
 "Next steps" up to date — they are what the next agent reads first.
 
-## Current status (2026-11-28, late)
+## Current status (2026-11-29, 15:00 PT)
+
+**Time left:** deadline **Mon Nov 30, 2:00 PM PT** (≈ 23 h from this update). Feature freeze **Sun Nov 29, 11:00 PM PT**:
+after it only bug fixes, docs, video and the Devpost form. Last pushed commit: `4fadd6e` (B+C).
+**The product story changed in Session 3** (see DECISIONS #26): Simmer is now "Did you answer them?" — not only a
+tone checker. `docs/SUBMISSION.md`, `docs/DEMO_SCRIPT.md`, `README.md` and `docs/STRATEGY.md` "Problem" still tell
+the OLD story until ROADMAP #15 is done.
 
 | Area | State |
 |---|---|
@@ -23,13 +29,17 @@ Append a new entry at the bottom of "Session log" after every work session. Keep
 
 The full, owner-tagged to-do list lives in **`docs/ROADMAP.md`** (Phase 1 = must do before submitting).
 Risks: **`docs/RISKS.md`**. Strategy and official hackathon links: **`docs/STRATEGY.md`**.
-Top 3 right now: (1) human verifies the Nano ON-DEVICE badge in the extension, (2) hosting with a reCAPTCHA key,
-(3) record the video.
+Top 4 right now (Nano is verified):
+1. **H** — reload the extension, hand-test the Welcome demo (Dana email), Gmail auto-capture, context menu in Slack (ROADMAP #4).
+2. **A** — rewrite SUBMISSION, DEMO_SCRIPT, README, STRATEGY "Problem" for the B+C story (ROADMAP #15).
+3. **H → A** — hosting: reCAPTCHA key, then deploy (ROADMAP #6–7).
+4. **H** — record the video, submit on Devpost several hours before the deadline (ROADMAP #11, #13).
 
 ## Known issues / risks
 
 - A preview server launched by the Claude desktop app from `~/Desktop` hung (likely macOS folder permission). Serve a copy from a temp folder, or run `npm start` yourself in Terminal.
-- Nano latency for JSON output is unmeasured; if it is > 1.5 s, consider raising `deviceDebounceMs` in `js/router.js`.
+- Nano latency measured in the lab: check with asks 2.4–3.9 s, asks read avg 2.2 s (first, cold: 8.3 s). If checks feel laggy, raise `deviceDebounceMs` in `js/router.js`.
+- Gmail `.a3s.aiL` may pick the user's own last message in a thread (RISKS R11); "Not this" + context menu are the escape hatch.
 - `navigator.clipboard` needs a secure context (localhost or https) — fine for local and Firebase Hosting.
 
 ## Session log
@@ -86,3 +96,6 @@ Top 3 right now: (1) human verifies the Nano ON-DEVICE badge in the extension, (
 - Nano lab (`extension/pages/lab.html`, 10 samples): asks 8/10, coverage 9/10. Fixed from it: near-duplicate asks, an injected "Send password" ask (credential/money asks now dropped), prompt asks only for things to do/answer.
 - Code review (no CRITICAL): fixed HIGH — automatic checks with asks now stay on-device (asks reach the cloud only on Fill the gap / Cool it down); 4+ digit numbers/phones/amounts masked as [number]; asks fenced as data in prompts; rewrite may not agree/commit to anything new; retry after a failed read; disabled-extension and stale-block bugs. Known: Gmail `.a3s.aiL` may pick the user's own last message in a thread.
 - Next: hand-test Welcome demo + Gmail + context menu in Slack; re-run lab; update SUBMISSION/DEMO_SCRIPT; record video.
+- Committed and pushed as `4fadd6e` (88 unit + 9 e2e green).
+- Docs pass for handoff: deadline/freeze and time left in "Current status", ROADMAP rows 1–3 marked done and B+C rows
+  added (#4 extended, #15 story rewrite), DECISIONS #26 (B+C), ARCHITECTURE "Their message" flow, STRATEGY status.

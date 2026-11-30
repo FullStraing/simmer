@@ -1,17 +1,19 @@
 # Roadmap / to-do
 
 Owner: **H** = human (needs your accounts, browser or decision), **A** = AI agent can do it.
-Deadline: **Mon Nov 30 2026, 2:00 PM PT**. Detailed click-by-click steps for H items: `docs/CHECKLIST.md`.
+Deadline: **Mon Nov 30 2026, 2:00 PM PT**. Feature freeze: **Sun Nov 29, 11:00 PM PT**. Aim to submit by
+**Mon 10:00 AM PT** (Devpost allows edits until the deadline). Detailed click-by-click steps for H items: `docs/CHECKLIST.md`.
+Status updated 2026-11-29 15:00 PT.
 Risks for every item: `docs/RISKS.md`.
 
 ## Phase 1 — Must do before submitting (≈ 2–3 h total)
 
 | # | Task | Owner | Est. | Done when |
 |---|---|---|---|---|
-| 1 | Load the extension in your Chrome (`chrome://extensions` → Developer mode → Load unpacked → `extension/`) | H | 2 min | Welcome page opens |
-| 2 | Verify Gemini Nano: Welcome shows **Ready**; typing on Welcome shows **ON-DEVICE · GEMINI NANO** + ms | H | 5 min | Badge seen, ms noted in PROGRESS |
-| 3 | If 2 fails: send the badge "why" line + `chrome://on-device-internals` status to the agent; agent fixes | H → A | 0.5–2 h | Badge ON-DEVICE |
-| 4 | Test live: Slack (Enter blocked when hot, Replace, Send anyway), Gmail (Cmd/Ctrl+Enter + Send button, Replace), LinkedIn | H | 15 min | Note which sites work |
+| 1 | ✅ DONE — Load the extension in your Chrome (`chrome://extensions` → Developer mode → Load unpacked → `extension/`) | H | 2 min | Welcome page opens |
+| 2 | ✅ DONE 2026-11-29 (2980 ms) — Verify Gemini Nano: Welcome shows **Ready**; typing on Welcome shows **ON-DEVICE · GEMINI NANO** + ms | H | 5 min | Badge seen, ms noted in PROGRESS |
+| 3 | ✅ Not needed (2 passed) | H → A | — | — |
+| 4 | Reload the extension first. Test: Welcome demo (Dana email → "They asked", ✓/○, Fill the gap); Gmail reply (asks auto-captured from the open message, "Not this"); Slack/LinkedIn: select their message → right-click "Simmer: I'm replying to this"; plus Slack (Enter blocked when hot, Replace, Send anyway), Gmail (Cmd/Ctrl+Enter + Send button, Replace) | H | 25 min | Note which sites work |
 | 5 | Fix any site where Replace says "Copied" or the guard misses (selectors in `extension/content/sites.js`, insertion in `editor.js`) | A | 0.5–1 h | Re-tested by H |
 | 6 | Create reCAPTCHA v3 key (domains: `simmer-hybrid-2fdgf.web.app`, `simmer-hybrid-2fdgf.firebaseapp.com`, `localhost`); paste secret in App Check console | H | 10 min | Site key handed to agent |
 | 7 | Put site key in `firebase-config.js`, `firebase deploy --only hosting` (predeploy guard must pass), smoke-test the URL | A | 10 min | Public URL works with App Check |
@@ -22,6 +24,7 @@ Risks for every item: `docs/RISKS.md`.
 | 12 | Fill `<…>` placeholders in `docs/SUBMISSION.md` with real numbers (Nano ms, ledger, verified sites, URLs) | A (with H's numbers) | 15 min | No placeholders left |
 | 13 | Submit on Devpost: text, platform **Web (Chrome)**, 3–5 screenshots from `docs/screenshots/`, repo/video/URL/zip links; judges-only zip link only in private testing instructions | H | 20 min | Submitted before deadline |
 | 14 | Final product-lead audit (`.claude/agents/simmer-product-lead.md`) before pressing Submit | A | 10 min | Verdict SHIP |
+| 15 | Rewrite the story for B+C ("Did you answer them?", DECISIONS #26): `docs/SUBMISSION.md`, `docs/DEMO_SCRIPT.md`, `README.md`, STRATEGY "Problem"; new screenshots of the "They asked" card | A | 45 min | No old-story text left; product-lead check |
 
 ## Phase 2 — Option: iOS app (only if ≥ 12 h remain after Phase 1)
 
