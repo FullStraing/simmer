@@ -3,7 +3,7 @@
 
 import { scoreLexicon } from '../core/lexicon.js';
 import { resolveHeat, HOT_THRESHOLD } from '../core/validate.js';
-import { resolveCoverage, missingAsks } from '../core/thread.js';
+import { resolveCoverage, missingAsks, guardKind } from '../core/thread.js';
 import { findTheirMessage, selectionText } from './their-message.js';
 import { siteFor, isSendKey, isEligibleEditor } from './sites.js';
 import { findEditor, editorFacts, getText, replaceText } from './editor.js';
@@ -16,13 +16,14 @@ const POSITION_MS = 400;
 const GUARD_EVENTS = Object.freeze(['pointerdown', 'mousedown', 'mouseup', 'click']);
 
 const IDLE_REWRITE = Object.freeze({ status: 'idle' });
+const NO_GUARD = Object.freeze({ open: false, secondsLeft: 0, kind: null });
 // Their message is never kept here, only what Nano made of it (asks + heat) and where it came from.
 const NO_THREAD = Object.freeze({ status: 'none', asks: Object.freeze([]) });
 const INITIAL = Object.freeze({
   text: '', lastAi: null, source: 'local', modelName: '', ms: undefined,
   reason: 'Every pause in typing is checked. On-device when possible.',
   audience: 'coworker', cardOpen: false, rewrite: IDLE_REWRITE, thread: NO_THREAD,
-  guard: Object.freeze({ open: false, secondsLeft: 0 }), notice: ''
+  guard: NO_GUARD, notice: ''
 });
 
 export async function start({ siteId } = {}) {
@@ -193,28 +194,39 @@ export async function start({ siteId } = {}) {
 
   function stopGuard() {
     clearInterval(guardTimer);
-    setState({ guard: Object.freeze({ open: false, secondsLeft: 0 }) });
+    setState({ guard: NO_GUARD });
   }
 
-  function openGuard() {
-    if (state.guard.open) return;
-    let left = GUARD_SECONDS;
-    setState({ cardOpen: true, notice: '', guard: Object.freeze({ open: true, secondsLeft: left }) });
+  // 'hot': a countdown before Send anyway. 'missed' (calm, but asks unanswered): a soft nudge, Send anyway at once.
+  function openGuard(kind) {
+    // An open nudge is upgraded if the draft turned hot meanwhile, so a hot send never skips the countdown.
+    if (state.guard.open && (state.guard.kind === kind || state.guard.kind === 'hot')) return;
+    clearInterval(guardTimer);
+    let left = kind === 'hot' ? GUARD_SECONDS : 0;
+    setState({ cardOpen: true, notice: '', guard: Object.freeze({ open: true, secondsLeft: left, kind }) });
     render();
+    if (left <= 0) return;
     guardTimer = setInterval(() => {
       left -= 1;
-      setState({ guard: Object.freeze({ open: true, secondsLeft: Math.max(0, left) }) });
+      setState({ guard: Object.freeze({ open: true, secondsLeft: Math.max(0, left), kind }) });
       render();
       if (left <= 0) clearInterval(guardTimer);
     }, 1000);
   }
 
-  const shouldBlock = () => enabled && active && state.text.trim() && heatNow().heat >= HOT_THRESHOLD && Date.now() > bypassUntil;
+  /** @returns {'hot'|'missed'|null} the guard this send attempt gets */
+  const blockKind = () => {
+    if (!enabled || !active || !state.text.trim() || Date.now() <= bypassUntil) return null;
+    return guardKind({ heat: heatNow().heat, missing: missingAsks(coverageNow()).length, hot: HOT_THRESHOLD });
+  };
 
-  function block(e) {
+  function guardSend(e) {
+    const kind = blockKind();
+    if (!kind) return false;
     e.preventDefault();
     e.stopImmediatePropagation();
-    openGuard();
+    openGuard(kind);
+    return true;
   }
 
   // ---------- wiring ----------
@@ -246,16 +258,14 @@ export async function start({ siteId } = {}) {
       return;
     }
     if (!inEditor || !isSendKey(site, e)) return;
-    if (shouldBlock()) block(e);
-    else if (Date.now() <= bypassUntil) { bypassUntil = 0; setState({ notice: '' }); }
+    if (!guardSend(e) && Date.now() <= bypassUntil) { bypassUntil = 0; setState({ notice: '' }); }
   }, true);
 
   if (site.sendButton) {
     GUARD_EVENTS.forEach((type) => window.addEventListener(type, (e) => {
       const button = e.target instanceof Element ? e.target.closest(site.sendButton) : null;
       if (!button) return;
-      if (shouldBlock()) block(e);
-      else if (type === 'click' && Date.now() <= bypassUntil) bypassUntil = 0;
+      if (!guardSend(e) && type === 'click' && Date.now() <= bypassUntil) bypassUntil = 0;
     }, true));
   }
 

@@ -13,7 +13,8 @@ A Chrome extension and web app for Gmail, Slack, LinkedIn, Discord and Outlook:
   score (0–100) next to theirs.
 - **Fill the gap → Replace.** Three versions (Firm, Warm, Brief) that answer every ask, with `[add …]` placeholders
   instead of invented facts; the cloud gets your draft + the asks, never their message. **Replace** puts one into the editor.
-- **Send guard.** A boiling draft is held for a few seconds: *"You haven't answered: …"*.
+- **Send guard.** A boiling draft is held for a few seconds; a calm one that misses an ask gets a soft nudge
+  (*"Before you send: they asked something you haven't answered."*) with Fill the gap / Send anyway.
 
 Built for **#BuildHybridAI 2026** with **Firebase AI Logic hybrid inference** (Web / Chrome).
 
@@ -78,7 +79,7 @@ To enable AI: follow **Setup** below, then `npm run sync` copies your config int
 
 ## Tests
 ```bash
-npm test          # 89 unit tests (node --test, zero deps): thread (asks + coverage), router, lexicon, validation, prompts, policy, sites, sync
+npm test          # 90 unit tests (node --test, zero deps): thread (asks + coverage), router, lexicon, validation, prompts, policy, sites, sync
 npm run e2e       # 9 Playwright tests of the real extension in Chromium (pill, card, guard, contenteditable, their message without Nano)
 npm run e2e:cloud # + 1 test against the real Firebase project (check → Cool it down → Replace → heat drops)
 ```

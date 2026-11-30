@@ -101,7 +101,8 @@ SDK behaviour verified by reading the 13.4.0 bundle:
    │
    ├─ every pause: check(draft, asks) → forced on-device → `answered` ids
    │     thread.resolveCoverage(asks, lastAi, draft) = AI ids ∪ lexical keyword match → ✓ / ○, pill "N unanswered"
-   ├─ send guard: lists unanswered asks (their text never changes the heat score)
+   ├─ send guard (thread.guardKind): heat ≥ 60 → 'hot' (5 s countdown, lists unanswered asks);
+   │     calm + unanswered asks → 'missed' soft nudge (Send anyway at once); their text never changes the heat score
    └─ Fill the gap (click): cloud rewrite gets draft + asks only → [add …] placeholders for missing facts
 ```
 

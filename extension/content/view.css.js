@@ -62,6 +62,8 @@ mark { background: #fde2df; color: #8b2c26; border-radius: 4px; padding: 0 3px; 
 .guard { background: #fdecea; color: #7f1d1d; border: 1px solid #f6c9c4; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
 @media (prefers-color-scheme: dark) { .guard { background: #3b1d1b; color: #fecaca; border-color: #7f1d1d; } .primary { background: #12352f; color: #a7f3d0; border-color: #1f5c51; } }
 .guard strong { display: block; margin-bottom: 6px; }
+.guard.soft { background: #fff7e8; color: #7a4a05; border-color: #f3d9a4; }
+@media (prefers-color-scheme: dark) { .guard.soft { background: #33270f; color: #fde4b0; border-color: #6b4e14; } }
 .versions { display: grid; gap: 8px; }
 .ver { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; }
 .ver-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }

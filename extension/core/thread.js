@@ -110,3 +110,14 @@ export const askSentence = (texts) => {
   const parts = (texts || []).map((t) => String(t).trim().replace(/[.?!;:,]+$/, '')).filter(Boolean);
   return parts.length ? `${parts.join('; ')}.` : '';
 };
+
+/**
+ * Which send guard (if any) a send attempt gets.
+ * 'hot': the draft is boiling (countdown). 'missed': calm, but it leaves their asks unanswered (soft nudge, no countdown).
+ * @param {{ heat: number, missing: number, hot: number }} s
+ * @returns {'hot'|'missed'|null}
+ */
+export function guardKind({ heat, missing, hot }) {
+  if (heat >= hot) return 'hot';
+  return missing > 0 ? 'missed' : null;
+}

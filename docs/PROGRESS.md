@@ -15,7 +15,7 @@ still old: the screenshots in `docs/screenshots/` (no "They asked" card yet — 
 |---|---|
 | Web app (hybrid, App Check, Remote Config, PWA) | ✅ Done; cloud path verified on real project |
 | Chrome extension (5 sites, pill, card, rewrite+Replace, guard, consent, private mode, popup, onboarding) | ✅ Done |
-| Unit tests | ✅ 88 passing |
+| Unit tests | ✅ 90 passing |
 | Extension e2e (Playwright, real Chromium) | ✅ 9/9 local (incl. their-message without Nano) + 1/1 real Firebase |
 | Product-lead audit + security review | ✅ Done; all must-fix items fixed except the human-only ones (Nano, live sites, hosting, judges token) |
 | Firebase project `simmer-hybrid-2fdgf` | ✅ AI Logic, App Check debug token, Remote Config template deployed |
@@ -106,3 +106,7 @@ Top 4 right now (Nano is verified):
   rule, Remote Config "next engine start", Welcome/popup copy updated, guard "?." bug fixed (`thread.askSentence`, TDD).
   89 unit + 9 e2e green. Open: screenshots are old (no "They asked" card); a calm reply that misses an ask is not
   guarded (guard fires only at heat ≥ 60) — product decision pending.
+- Soft nudge (DECISIONS #27): a calm reply that misses an ask now gets an amber "Before you send: they asked something
+  you haven't answered." with Fill the gap / Send anyway (no countdown); hot drafts keep the 5 s guard, and an open
+  nudge upgrades to it if the draft turns hot. TDD for `thread.guardKind`; 90 unit + 9 e2e green. NOT covered by e2e
+  (Playwright has no Nano, so no asks) — verify by hand on the Welcome demo (ROADMAP #4). Extension only.

@@ -46,8 +46,22 @@ export function createView(handlers) {
     lastLevel = level;
   }
 
+  // Calm reply that leaves their asks unanswered: a nudge, not an alarm (no countdown, Send anyway at once).
+  function nudgeBlock(s) {
+    if (!s.missing.length) {
+      return h('div', { class: 'guard soft', role: 'status' }, h('strong', {}, 'Looks answered now.'), h('div', {}, 'Press Send again.'));
+    }
+    return h('div', { class: 'guard soft', role: 'alert' },
+      h('strong', {}, "Before you send: they asked something you haven't answered."),
+      h('div', {}, `Not answered yet: ${askSentence(s.missing)}`),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn primary', type: 'button', onclick: handlers.onGuardCool }, 'Fill the gap'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: handlers.onGuardSend }, 'Send anyway')));
+  }
+
   function guardBlock(s) {
     if (!s.guard.open) return null;
+    if (s.guard.kind === 'missed') return nudgeBlock(s);
     const ready = s.guard.secondsLeft <= 0;
     return h('div', { class: 'guard', role: 'alert' },
       h('strong', {}, `Hold on — this reads ${s.heat}/100.`),

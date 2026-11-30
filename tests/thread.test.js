@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAsksResult, lexicalCoverage, resolveCoverage, missingAsks, keywords, MAX_ASKS, askSentence } from '../js/thread.js';
+import { parseAsksResult, lexicalCoverage, resolveCoverage, missingAsks, keywords, MAX_ASKS, askSentence, guardKind } from '../js/thread.js';
 
 const THEIRS = 'Hi, can you send the Q3 numbers by Friday? Also, who owns the Berlin launch now? Thanks, Dana';
 
@@ -99,4 +99,12 @@ test('askSentence joins asks without doubled punctuation', () => {
   assert.equal(askSentence(['Who owns the Berlin launch?', 'Send Q3 numbers by Friday']), 'Who owns the Berlin launch; Send Q3 numbers by Friday.');
   assert.equal(askSentence(['Confirm the date.']), 'Confirm the date.');
   assert.equal(askSentence([]), '');
+});
+
+test('guardKind: hot beats missed; a calm reply that misses an ask gets the soft nudge; else no guard', () => {
+  assert.equal(guardKind({ heat: 82, missing: 1, hot: 60 }), 'hot');
+  assert.equal(guardKind({ heat: 82, missing: 0, hot: 60 }), 'hot');
+  assert.equal(guardKind({ heat: 10, missing: 2, hot: 60 }), 'missed');
+  assert.equal(guardKind({ heat: 59, missing: 0, hot: 60 }), null);
+  assert.equal(guardKind({ heat: 10, missing: 0, hot: 60 }), null);
 });
