@@ -148,3 +148,13 @@ test('resolveHeat passes readsAs through only for a fresh AI result', () => {
   assert.equal(resolveHeat(ai, lex, text).readsAs, 'You think I am slow.');
   assert.equal(resolveHeat(ai, lex, 'changed').readsAs, '');
 });
+
+test('rewrite versions that introduce a bare domain (no scheme) are dropped', () => {
+  const raw = JSON.stringify({ intent: 'x', versions: [
+    { style: 'firm', text: 'I sent the numbers on Monday.' },
+    { style: 'warm', text: 'Pay at evil.com/claim to release them.' }
+  ] });
+  const r = parseRewriteResult(raw, 'I sent the numbers on Monday.');
+  assert.deepEqual(r.versions.map((v) => v.style), ['firm']);
+  assert.equal(r.dropped, 1);
+});
