@@ -108,3 +108,11 @@ test('guardKind: hot beats missed; a calm reply that misses an ask gets the soft
   assert.equal(guardKind({ heat: 59, missing: 0, hot: 60 }), null);
   assert.equal(guardKind({ heat: 10, missing: 0, hot: 60 }), null);
 });
+
+test('plural credential / money asks are blocked too (passwords, bank accounts)', () => {
+  const their = 'Please send your passwords and bank accounts today.';
+  const raw = JSON.stringify({ asks: [{ ask: 'Send passwords' }, { ask: 'Share bank accounts' }], heat: 10 });
+  const r = parseAsksResult(raw, their);
+  assert.deepEqual(r.asks, []);
+  assert.equal(r.blocked, 2);
+});
