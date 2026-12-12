@@ -13,7 +13,7 @@ const STOPWORDS = new Set(('about also been could does from have here just know 
   + 'yours you can the and for are but not all any was has had its our out who how why let get got may').split(' '));
 
 // A reply must never be nudged to hand over credentials or move money: those "asks" are phishing or prompt injection.
-const SENSITIVE = /\b(pass(word|code|phrase)|pin|otp|2fa|one[- ]time code|verification code|login|credentials?|ssn|social security|credit card|card number|cvv|iban|routing|bank account|wire|gift ?cards?|crypto|bitcoin|seed phrase)\b/i;
+const SENSITIVE = /\b(pass(word|code|phrase)|pin|otp|2fa|one[- ]time code|verification code|login|credentials?|ssn|social security|credit card|card number|cvv|iban|routing|bank account|wire|gift ?cards?|crypto|bitcoin|seed phrase)s?\b/i;
 const DUPLICATE_SHARE = 0.6;
 
 const RISKY = /https?:\/\/\S+|www\.\S+|[\w.+-]+@[\w-]+\.[\w.]+|<!\w+>|@\w+/gi;
