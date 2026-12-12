@@ -68,6 +68,7 @@ function answeredIds(list, askCount) {
 // slip a link, a payment number or a broadcast ping into the message the user sends.
 const RISKY = Object.freeze([
   /https?:\/\/\S+|www\.\S+/gi,
+  /\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|co|ai|app|dev|me|info|biz|xyz|site|online|link|click|ru|kg)(?:\/\S*)?/gi,
   /[\w.+-]+@[\w-]+\.[\w.]+/g,
   /<!(here|channel|everyone)>|@(here|channel|everyone)\b/gi,
   /@\w{2,}/g,
