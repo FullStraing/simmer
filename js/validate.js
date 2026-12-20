@@ -68,15 +68,22 @@ function answeredIds(list, askCount) {
 const RISKY = Object.freeze([
   /https?:\/\/\S+|www\.\S+/gi,
   /\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|co|ai|app|dev|me|info|biz|xyz|site|online|link|click|ru|kg)(?:\/\S*)?/gi,
+  /\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\S*)?/g,
   /[\w.+-]+@[\w-]+\.[\w.]+/g,
   /<!(here|channel|everyone)>|@(here|channel|everyone)\b/gi,
   /@\w{2,}/g,
   /\d{4,}/g
 ]);
 
+// Exact risky tokens, not substrings: a draft mentioning notevil.com or ticket 123456 must not
+// whitelist a rewrite that introduces evil.com or account 2345. Sentence punctuation glued to a
+// token ("see evil.com.") is not part of it, so keeping the user's own link still passes.
+const riskyTokens = (text) => RISKY.flatMap((re) => text.match(re) || [])
+  .map((hit) => hit.toLowerCase().replace(/[.,;:!?)\]]+$/, ''));
+
 function introducesRisk(text, draft) {
-  const source = String(draft || '').toLowerCase();
-  return RISKY.some((re) => (text.match(re) || []).some((hit) => !source.includes(hit.toLowerCase())));
+  const known = new Set(riskyTokens(String(draft || '')));
+  return riskyTokens(text).some((hit) => !known.has(hit));
 }
 
 /**

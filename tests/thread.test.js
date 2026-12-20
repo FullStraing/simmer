@@ -116,3 +116,14 @@ test('plural credential / money asks are blocked too (passwords, bank accounts)'
   assert.deepEqual(r.asks, []);
   assert.equal(r.blocked, 2);
 });
+
+test('bare domains and IP literals are stripped from asks, not only scheme links', () => {
+  const their = 'Can you confirm the Friday launch at evil.com/claim or via 185.220.101.4 please?';
+  const raw = JSON.stringify({ asks: [
+    { ask: 'Confirm Friday launch at evil.com/claim' },
+    { ask: 'Confirm Friday launch via 185.220.101.4' }
+  ], heat: 10 });
+  const texts = parseAsksResult(raw, their).asks.map((a) => a.text);
+  assert.ok(texts.length >= 1);
+  assert.ok(texts.every((t) => !/evil\.com|185\.220/.test(t)), texts.join(' | '));
+});

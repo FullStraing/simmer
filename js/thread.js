@@ -15,7 +15,9 @@ const STOPWORDS = new Set(('about also been could does from have here just know 
 const SENSITIVE = /\b(pass(word|code|phrase)|pin|otp|2fa|one[- ]time code|verification code|login|credentials?|ssn|social security|credit card|card number|cvv|iban|routing|bank account|wire|gift ?cards?|crypto|bitcoin|seed phrase)s?\b/i;
 const DUPLICATE_SHARE = 0.6;
 
-const RISKY = /https?:\/\/\S+|www\.\S+|[\w.+-]+@[\w-]+\.[\w.]+|<!\w+>|@\w+/gi;
+// Links leave an ask in every form they arrive in: scheme, www, bare domain and IP literal
+// (the same shapes validate.js drops from rewrites). Order matters: scheme/www first.
+const RISKY = /https?:\/\/\S+|www\.\S+|\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|co|ai|app|dev|me|info|biz|xyz|site|online|link|click|ru|kg)(?:\/\S*)?|\b(?:\d{1,3}\.){3}\d{1,3}(?:\/\S*)?|[\w.+-]+@[\w-]+\.[\w.]+|<!\w+>|@\w+/gi;
 
 const asText = (v) => (typeof v === 'string' ? v : '');
 const stem = (w) => (w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);

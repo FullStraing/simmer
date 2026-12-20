@@ -158,3 +158,24 @@ test('rewrite versions that introduce a bare domain (no scheme) are dropped', ()
   assert.deepEqual(r.versions.map((v) => v.style), ['firm']);
   assert.equal(r.dropped, 1);
 });
+
+test('a risky token that is only a substring of a draft token still counts as introduced', () => {
+  const versions = (text) => JSON.stringify({ intent: 'x', versions: [{ style: 'warm', text }] });
+  // notevil.com / ticket 123456 / @dana2x in the draft must not whitelist evil.com / 2345 / @dana2.
+  assert.equal(parseRewriteResult(versions('Pay at evil.com today.'), 'I checked notevil.com earlier.'), null);
+  assert.equal(parseRewriteResult(versions('Wire to account 2345 please.'), 'Ticket 123456 is open.'), null);
+  assert.equal(parseRewriteResult(versions('Ask @dana2 please.'), 'Thanks @dana2x.'), null);
+  // Keeping the exact token the user wrote is still fine, sentence punctuation included.
+  assert.equal(parseRewriteResult(versions('See evil.com for the numbers.'), 'See evil.com.').versions.length, 1);
+  assert.equal(parseRewriteResult(versions('Ticket 4521 is open.'), 'ticket 4521.').versions.length, 1);
+});
+
+test('rewrite versions that introduce an IP-literal link are dropped', () => {
+  const raw = JSON.stringify({ intent: 'x', versions: [
+    { style: 'firm', text: 'I sent the numbers on Monday.' },
+    { style: 'warm', text: 'Open 185.220.101.4/claim to release them.' }
+  ] });
+  const r = parseRewriteResult(raw, 'I sent the numbers on Monday.');
+  assert.deepEqual(r.versions.map((v) => v.style), ['firm']);
+  assert.equal(r.dropped, 1);
+});
