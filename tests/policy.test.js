@@ -98,3 +98,13 @@ test('sanitizePayload drops duplicate ask ids and newlines', async () => {
   const p = sanitizePayload({ asks: [{ id: 1, text: 'a\nb' }, { id: 1, text: 'dup' }] });
   assert.deepEqual(p.asks, [{ id: 1, text: 'a b' }]);
 });
+
+test('rewrite gate: the master switch blocks rewrites from a tab opened before Simmer was turned off', async () => {
+  const { rewriteGate } = await import('../extension/lib/policy.js');
+  const now = 1_000_000;
+  assert.deepEqual(rewriteGate({ enabled: false }, [], now), { ok: false, disabled: true });
+  assert.deepEqual(rewriteGate({ enabled: true }, [], now), { ok: true });
+  const limited = rewriteGate({ enabled: true }, [now - 1000], now);
+  assert.equal(limited.ok, false);
+  assert.match(limited.error, /try again in 2 s/);
+});

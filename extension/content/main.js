@@ -151,6 +151,7 @@ export async function start({ siteId } = {}) {
     setState({ cardOpen: true, rewrite: Object.freeze({ status: 'loading' }), notice: '' });
     render();
     const res = await send('simmer:rewrite', { text: state.text, audience: state.audience, asks: asksNow() });
+    if (res?.disabled) { enabled = false; active = null; setState({ ...INITIAL, audience: state.audience }); render(); return; }
     setState({
       rewrite: res?.error
         ? Object.freeze({ status: 'error', error: res.error })

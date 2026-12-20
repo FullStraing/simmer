@@ -65,6 +65,19 @@ export function canRewrite(history, now) {
   return { ok: true, retryInMs: 0 };
 }
 
+/**
+ * The gate background.js applies before a rewrite reaches the engine. The master switch comes
+ * first: a tab opened before the user turned Simmer off still shows its card, and its Cool it
+ * down click must not send the draft anywhere (check/thread already honour `enabled`).
+ */
+export function rewriteGate(settings, history, now) {
+  if (settings?.enabled === false) return Object.freeze({ ok: false, disabled: true });
+  const gate = canRewrite(history, now);
+  return gate.ok
+    ? Object.freeze({ ok: true })
+    : Object.freeze({ ok: false, retryInMs: gate.retryInMs, error: `Easy there: try again in ${Math.ceil(gate.retryInMs / 1000)} s.` });
+}
+
 const MAX_TEXT = 3000;
 const MAX_CONTEXT = 1500;
 const MAX_ASKS = 3;

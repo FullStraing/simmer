@@ -3,7 +3,7 @@
 // Security: storage is TRUSTED_CONTEXTS only (content scripts can't flip consent/private mode), every message is
 // sender-checked, payloads are sanitized, and cloud rewrites are rate-limited even though they are user-triggered.
 
-import { DEFAULT_SETTINGS, addToStats, addThreadStats, canRewrite, sanitizePayload } from './lib/policy.js';
+import { DEFAULT_SETTINGS, addToStats, addThreadStats, rewriteGate, sanitizePayload } from './lib/policy.js';
 
 const OFFSCREEN_PATH = 'offscreen.html';
 const EXTENSION_ORIGIN = `chrome-extension://${chrome.runtime.id}/`;
@@ -69,8 +69,8 @@ const HANDLERS = Object.freeze({
     const { text, audience, asks } = sanitizePayload(raw);
     const { rewriteLog = [] } = await chrome.storage.session.get('rewriteLog');
     const now = Date.now();
-    const gate = canRewrite(rewriteLog, now);
-    if (!gate.ok) return { error: `Easy there: try again in ${Math.ceil(gate.retryInMs / 1000)} s.` };
+    const gate = rewriteGate(settings, rewriteLog, now);
+    if (!gate.ok) return gate.disabled ? { disabled: true } : { error: gate.error };
     await chrome.storage.session.set({ rewriteLog: [...rewriteLog.filter((t) => now - t < 3_600_000), now] });
     const res = await toEngine('engine:rewrite', { text, audience, asks, settings });
     if (!res?.error) await recordStats(res.source, res.bytesToCloud);
